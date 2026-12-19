@@ -28,22 +28,14 @@ let examProtectionPaused = false;
 let examProtectionEmail = "";
 let examProtectionViolationCount = 0;
 
-// Safety net: if an older cached security routine recreates the watermark,
-// remove it immediately so only the test question/options remain visible.
-const examWatermarkRemovalObserver = new MutationObserver(() => {
-  const watermark = document.getElementById("examWatermark");
-  if(watermark) watermark.remove();
-});
-examWatermarkRemovalObserver.observe(document.documentElement, {
-  childList: true,
-  subtree: true
-});
-
 function ensureExamProtectionUi(){
-  // Watermark disabled permanently.
-  // Remove any old/cached watermark node if one already exists.
-  const oldWatermark = document.getElementById("examWatermark");
-  if(oldWatermark) oldWatermark.remove();
+  let watermark = document.getElementById("examWatermark");
+  if(!watermark){
+    watermark = document.createElement("div");
+    watermark.id = "examWatermark";
+    watermark.setAttribute("aria-hidden", "true");
+    document.body.appendChild(watermark);
+  }
 
   let overlay = document.getElementById("examSecurityOverlay");
   if(!overlay){
@@ -73,13 +65,19 @@ function ensureExamProtectionUi(){
     }
   }
 
-  return { watermark: null, overlay };
+  return { watermark, overlay };
 }
 
 function buildExamWatermark(email){
-  // Identity watermark intentionally disabled.
-  const watermark = document.getElementById("examWatermark");
-  if(watermark) watermark.remove();
+  const { watermark } = ensureExamProtectionUi();
+  if(!watermark) return;
+  const safeEmail = String(email || "Approved Candidate");
+  watermark.innerHTML = "";
+  for(let i = 0; i < 18; i++){
+    const item = document.createElement("span");
+    item.textContent = `${safeEmail} • Miraisen Language Center`;
+    watermark.appendChild(item);
+  }
 }
 
 function pauseListeningForSecurity(){
@@ -219,8 +217,7 @@ function startExamProtection(user){
   examProtectionPaused = false;
 
   ensureExamProtectionUi();
-  const staleWatermark = document.getElementById("examWatermark");
-  if(staleWatermark) staleWatermark.remove();
+  buildExamWatermark(examProtectionEmail);
   bindExamProtectionHandlers();
 
   document.body.classList.add("exam-security-active");
@@ -242,7 +239,7 @@ function stopExamProtection(){
   if(overlay) overlay.style.display = "none";
 
   const watermark = document.getElementById("examWatermark");
-  if(watermark) watermark.remove();
+  if(watermark) watermark.style.display = "none";
 }
 
 
@@ -270,11 +267,6 @@ function setNavigationLock(lock){
 }
 
 function getLanguageEnglish(q){
-  const saved = getSet5MobileText(q);
-  if(saved && saved.englishQuestion){
-    return saved.englishQuestion;
-  }
-
   if(q.type === "double" && q.question){
     return q.question;
   }
@@ -420,162 +412,8 @@ function updateSectionHighlight(){
     document.getElementById("sec4").classList.add("activeSec");
   }
 }
-
-// =========================================================
-// FAST QUESTION IMAGE PRELOAD
-// Keeps each Set's existing logic unchanged.
-// Preloads the current question + next 4 questions in background.
-// =========================================================
-const questionImagePreloadCache = new Map();
-
-function preloadOneQuestionImage(src){
-  if(typeof src !== "string") return;
-
-  src = src.trim();
-  if(!src || questionImagePreloadCache.has(src)) return;
-
-  const preloadImg = new Image();
-  preloadImg.decoding = "async";
-  preloadImg.loading = "eager";
-  preloadImg.src = src;
-
-  // Keep a reference so the browser/WebView can reuse the downloaded image.
-  questionImagePreloadCache.set(src, preloadImg);
-}
-
-function preloadImagesFromHtml(html){
-  if(typeof html !== "string" || !html.includes("<img")) return;
-
-  const imgRegex = /<img[^>]+src=["']([^"']+)["']/gi;
-  let match;
-
-  while((match = imgRegex.exec(html)) !== null){
-    preloadOneQuestionImage(match[1]);
-  }
-}
-
-function preloadQuestionImages(currentIndex, preloadAhead = 4){
-  if(!Array.isArray(questions) || questions.length === 0) return;
-
-  const start = Math.max(0, Number(currentIndex) || 0);
-  const end = Math.min(questions.length, start + preloadAhead + 1);
-
-  for(let i = start; i < end; i++){
-    const q = questions[i];
-    if(!q) continue;
-
-    // Main / speaker / dialog-side images
-    preloadOneQuestionImage(q.image);
-    preloadOneQuestionImage(q.speakerImage);
-    preloadOneQuestionImage(q.sideImage);
-
-    // Images that may exist inside HTML text
-    preloadImagesFromHtml(q.instruction);
-    preloadImagesFromHtml(q.subtitle);
-    preloadImagesFromHtml(q.question);
-    preloadImagesFromHtml(q.dialog);
-    preloadImagesFromHtml(q.passage);
-
-    // Normal answer-option images
-    if(Array.isArray(q.options)){
-      q.options.forEach(item => {
-        if(item && typeof item === "object"){
-          preloadOneQuestionImage(item.image);
-          preloadImagesFromHtml(item.text);
-        }
-      });
-    }
-
-    // Double-question images and option images
-    if(Array.isArray(q.parts)){
-      q.parts.forEach(part => {
-        if(!part) return;
-
-        preloadOneQuestionImage(part.image);
-        preloadImagesFromHtml(part.title);
-        preloadImagesFromHtml(part.question);
-
-        if(Array.isArray(part.options)){
-          part.options.forEach(item => {
-            if(item && typeof item === "object"){
-              preloadOneQuestionImage(item.image);
-              preloadImagesFromHtml(item.text);
-            }
-          });
-        }
-      });
-    }
-  }
-}
-
-const SET5_MOBILE_BILINGUAL_MAP = {"1":{"englishQuestion":"Look at the illustration and choose the correct word.","japaneseQuestion":"","japaneseDialog":"","englishParts":[],"japaneseParts":[]},"2":{"englishQuestion":"Look at the illustration and choose the correct word.","japaneseQuestion":"","japaneseDialog":"","englishParts":[],"japaneseParts":[]},"3":{"englishQuestion":"Look at the illustration and choose the correct word.","japaneseQuestion":"","japaneseDialog":"","englishParts":[],"japaneseParts":[]},"4":{"englishQuestion":"Look at the illustration and choose the correct word.","japaneseQuestion":"","japaneseDialog":"","englishParts":[],"japaneseParts":[]},"5":{"englishQuestion":"I read ______ every day.","japaneseQuestion":"毎日_________を読みます 。","japaneseDialog":"","englishParts":[],"japaneseParts":[]},"6":{"englishQuestion":"A: Could you please teach me how to use this machine?","japaneseQuestion":"A : このきかいの使いかたを__________くれませんか？","japaneseDialog":"","englishParts":[],"japaneseParts":[]},"7":{"englishQuestion":"Every week, I work until late and then eat dinner.","japaneseQuestion":"毎週、おそくまでしごとを_______、ご飯を食べます 。","japaneseDialog":"","englishParts":[],"japaneseParts":[]},"8":{"englishQuestion":"Last week, I had just come to Japan.","japaneseQuestion":"<span style='text-decoration:underline;'>先週</span>、日本に来たばかりです。","japaneseDialog":"","englishParts":[],"japaneseParts":[]},"9":{"englishQuestion":"I finally passed the exam.","japaneseQuestion":"やっと試験に<span style='text-decoration:underline;'>合格</span>しました。","japaneseDialog":"","englishParts":[],"japaneseParts":[]},"10":{"englishQuestion":"This town is a town with beautiful nature.","japaneseQuestion":"この町は<span style='text-decoration:underline;'>自然</span>がきれいな町です。","japaneseDialog":"","englishParts":[],"japaneseParts":[]},"11":{"englishQuestion":"I learn Japanese from the teacher.","japaneseQuestion":"先生に日本語を<span style='text-decoration:underline;'>習います</span>。","japaneseDialog":"","englishParts":[],"japaneseParts":[]},"12":{"englishQuestion":"A: What kind of work do you do at the factory?<br>B: I check parts.","japaneseQuestion":"A : こうじょうでは、_________仕事をしていますか？<br>B : ぶひんをチェックしています。","japaneseDialog":"","englishParts":[],"japaneseParts":[]},"13":{"englishQuestion":"A: Where is the toilet?<br>B: It is _____ the entrance.","japaneseQuestion":"","japaneseDialog":"\nA :トイレはどこですか。<br>\nB : 玄関の_____です。\n","englishParts":[],"japaneseParts":[]},"14":{"englishQuestion":"A: What did you do on Sunday?<br>B: I worked. It was very ______.","japaneseQuestion":"","japaneseDialog":"\nA：日曜日に何をしましたか。<br>\nB：仕事しました。とても………………。<br>\n","englishParts":[],"japaneseParts":[]},"15":{"englishQuestion":"A: Excuse me! May I ______ this bicycle?<br>I want to go to the bookstore.<br>B: Yes, go ahead.","japaneseQuestion":"","japaneseDialog":"\nA：すみません！この自転車を………………。<br>\n　　本屋へ行きたいです。<br>\nB：ええ、どうぞ。\n","englishParts":[],"japaneseParts":[]},"16":{"englishQuestion":"A: It is beautiful, isn’t it?<br>B: Yes. Ah, ______ water?<br>A: It is not allowed inside the museum.","japaneseQuestion":"","japaneseDialog":"\nA : きれいですね。<br>\nB : そうですね。ああ、水を______。<br>\nA : びじゅつかんのなかでダメなんですよ。\n","englishParts":[],"japaneseParts":[]},"17":{"englishQuestion":"A: Excuse me. Do you know a Thai restaurant?<br>B: Yes, there is one in Hikari Park.<br>A: Do you know what time it ______?<br>B: I think around 10 o’clock.<br>A: Thank you.","japaneseQuestion":"","japaneseDialog":"\nA：あのう、すみません。タイ料理のお店知っていますか。<br>\nB：はい、光公園にありますよ。<br>\nA：何時に………………わかりますか。<br>\nB：10時ごろだと思います。<br>\nA：ありがとうございます。\n","englishParts":[],"japaneseParts":[]},"18":{"englishQuestion":"A: After leaving the company, what will you do?<br>B: I plan to start my own company. ______, I am saving money now.","japaneseQuestion":"","japaneseDialog":"\nA : 会社を出てから、何をしますか。<br>\nB : じぶんの会社をつくろうと思います。__________今、ちょうきんしています。\n","englishParts":[],"japaneseParts":[]},"19":{"englishQuestion":"A: Is that photo from your university days?<br>B: Yes, it is. The person wearing the blue dress is my girlfriend.<br>A: This photo is a memorable item, isn’t it?<br>B: Yes. I will always ______.","japaneseQuestion":"","japaneseDialog":"\nA：その写真大学のときの写真ですか。<br>\nB：はい、そうです。この青いワンピース着ているのは私の彼女なんですよ。<br>\nA：このしゃしんはおもいでのひんですね。<br>\nB：そうです。ずっと_____________\n","englishParts":[],"japaneseParts":[]},"20":{"englishQuestion":"A: That jacket looks ______! Where did you buy it?<br>B: I bought it at the supermarket in Midori Town.<br>A: It looks expensive.<br>B: It was not very expensive.","japaneseQuestion":"","japaneseDialog":"\nA：そのジャケット _____ ですね！どこで買いましたか。<br>\nB：みどり町のスーパーで買いました。<br>\nA：高そうですね<br>\nB：あまりたかくないですよ。\n","englishParts":[],"japaneseParts":[]},"21":{"englishQuestion":"A: I ______ passed the test.<br>B: Congratulations.","japaneseQuestion":"","japaneseDialog":"\nA: __________テストに合格できました。<br> \nB: おめでとうございます。\n","englishParts":[],"japaneseParts":[]},"22":{"englishQuestion":"A: Even though you have an exam tomorrow, why aren’t you studying?<br>B: I will start now.","japaneseQuestion":"","japaneseDialog":"\nA：明日、しけんがある________どうして勉強していないの<br>\nB：これからします。\n","englishParts":[],"japaneseParts":[]},"23":{"englishQuestion":"A: I am sorry for being late.<br>B: No, it’s okay.","japaneseQuestion":"","japaneseDialog":"\nA: 遅くなって、_______________ 。<br>\nB: いいえ、大丈夫です。\n","englishParts":[],"japaneseParts":[]},"24":{"englishQuestion":"A: It looks like it will keep raining from next week.<br>B: Yes, we won’t be able to do laundry at all.<br>A: ______.","japaneseQuestion":"","japaneseDialog":"\nA : 来週からずっと雨そうですね。<br>\nB : そうですね、せんたくにぜんぜんできませんね。<br>\nA : __________。\n","englishParts":[],"japaneseParts":[]},"25":{"englishQuestion":"What time does the woman wake up to prepare the meal?","japaneseQuestion":"  ごはんをつくるために、女の人は何時に起きますか。  ","japaneseDialog":"","englishParts":[],"japaneseParts":[]},"26":{"englishQuestion":"What does Sato do first?","japaneseQuestion":"  さとうさん、は初めにに何をしますか。  ","japaneseDialog":"","englishParts":[],"japaneseParts":[]},"27":{"englishQuestion":"What is the man’s hobby?","japaneseQuestion":"男の人の趣味は何ですか。","japaneseDialog":"","englishParts":[],"japaneseParts":[]},"28":{"englishQuestion":"How much is the hat?","japaneseQuestion":"ぼうしはいくらですか。","japaneseDialog":"","englishParts":[],"japaneseParts":[]},"29":{"englishQuestion":"At the zoo, what will they use to go around?","japaneseQuestion":" 動物園では、何で回りますか。 ？","japaneseDialog":"","englishParts":[],"japaneseParts":[]},"30":{"englishQuestion":"What did the man order?","japaneseQuestion":"男の人は何を注文しましたか。?","japaneseDialog":"","englishParts":[],"japaneseParts":[]},"31":{"englishQuestion":"Listen to the audio and answer the following questions.","japaneseQuestion":"Listen the audio and answer the following questions?","japaneseDialog":"","englishParts":["(a) What floor is the fire on?","(b) Where are the stairs?"],"japaneseParts":["(a) 火事は何階ですか。？","(b)   階段はどこにありますか。  "]},"32-33":{"englishQuestion":"Listen to the following conversation and answer the questions.","japaneseQuestion":"次の会話を聞いて、質問に答えてください。","japaneseDialog":"","englishParts":["(a) What size is the paper?","(b) Where is the paper?"],"japaneseParts":["(a) 紙は何サイズですか。？","(b) ) 紙はどこにありますか。  "]},"34-35":{"englishQuestion":"Listen to the following conversation and answer the questions.","japaneseQuestion":"次の会話を聞いて、質問に答えてください。","japaneseDialog":"","englishParts":["(a) Which floor does the delivery person deliver the package to?","(b) How many boxes will he carry?"],"japaneseParts":["(a) 宅配業者はどの階に荷物を配達しますか？","(b)何箱持って行きますか。"]},"36-37":{"englishQuestion":"Read the passage and answer the following questions.","japaneseQuestion":"Read the Passage and Answer the Following Questions","japaneseDialog":"","englishParts":["(a) How did they go on the trip?","(b) What did they see while passing through the mountain road?"],"japaneseParts":["(a) なんでりょこうに行きましたか。","(b) 山の道をとおるときには何を見ましたか。"]},"38-39":{"englishQuestion":"Read the passage and answer the following questions.","japaneseQuestion":"Read the Passage and Answer the Following Questions","japaneseDialog":"","englishParts":["(a) Where is the cat?","(b) What did I do today?"],"japaneseParts":["(a) ねこはどこですか。","(b) 今日、何をしましたか？"]},"40-41":{"englishQuestion":"Read the passage and answer the following questions.","japaneseQuestion":"Read the Passage and Answer the Following Questions","japaneseDialog":"","englishParts":["(a) Why did they clean the beach?","(b) Where did they go after cleaning?"],"japaneseParts":["(a) どうして海岸を掃除しましたか。","(b) 掃除がおわったあと、どこへ行きましたか。"]},"42-43":{"englishQuestion":"Read the passage/image and answer the following questions.","japaneseQuestion":"Read the Passage and Answer the Following Questions","japaneseDialog":"","englishParts":["(a) What time does work finish on Sunday?","(b) Until when is the holiday?"],"japaneseParts":["(a) 日曜日は何時に仕事終わりますか。","(b) 休みはいつまでですか。"]},"44-45":{"englishQuestion":"Read the passage/image and answer the following questions.","japaneseQuestion":"Read the Passage and Answer the Following Questions","japaneseDialog":"","englishParts":["(a) When is the shop closed for the whole day?","(b) Today is Wednesday. What time does the shop open?"],"japaneseParts":["(a) 一日中　休みは　いつですか？","(b) 今日は水曜日です。店は何時からですか。"]},"46-47":{"englishQuestion":"Read the passage/image and answer the following questions.","japaneseQuestion":"Read the Passage and Answer the Following Questions","japaneseDialog":"","englishParts":["(a) There are many beer cans at home. When should you throw them away?","(b) Which statement about how to throw away garbage is correct?"],"japaneseParts":["(a) 家にビールのかんがたくさんあります。いつすてればいいですか？","(b) ゴミの捨て方について正しいのはどれですか。"]}};
-
-
-// =========================================================
-// SET 5 MOBILE BILINGUAL QUESTIONS
-// On mobile/tablet: English question first, Japanese directly below.
-// Desktop keeps the existing display.
-// =========================================================
-function isMobileExamView(){
-  return window.matchMedia("(max-width: 900px)").matches;
-}
-
-function getSet5MobileText(q){
-  if(!q) return null;
-  return SET5_MOBILE_BILINGUAL_MAP[String(q.id)] || null;
-}
-
-function mobileBilingualQuestionHtml(q, fallbackJapanese, className){
-  const saved = getSet5MobileText(q);
-  const english = saved ? String(saved.englishQuestion || "").trim() : "";
-  const japanese = String(
-    (saved && saved.japaneseQuestion) || fallbackJapanese || ""
-  ).trim();
-
-  if(!isMobileExamView() || !english || !japanese){
-    return `<div class="${className}">${fallbackJapanese || japanese}</div>`;
-  }
-
-  return `
-    <div class="mobileEnglishQuestion" style="
-      display:block;
-      width:100%;
-      font-size:17px;
-      line-height:1.45;
-      font-weight:700;
-      color:#222;
-      margin:7px 0 5px 0;
-      text-align:left;
-    ">${english}</div>
-
-    <div class="${className} mobileJapaneseQuestion" style="
-      display:block;
-      width:100%;
-      margin-top:3px !important;
-      text-align:left;
-    ">${japanese}</div>
-  `;
-}
-
-function getSet5EnglishPartTitle(q, partIndex){
-  const saved = getSet5MobileText(q);
-  if(!saved || !Array.isArray(saved.englishParts)) return "";
-  return String(saved.englishParts[partIndex] || "");
-}
-
-function getSet5JapanesePartTitle(q, partIndex, fallback){
-  const saved = getSet5MobileText(q);
-  if(saved && Array.isArray(saved.japaneseParts) && saved.japaneseParts[partIndex]){
-    return String(saved.japaneseParts[partIndex]);
-  }
-  return String(fallback || "");
-}
-
 function loadQuestion(){
   const q = questions[currentQuestion];
-
-  // Load upcoming images in the background so Next opens faster.
-  preloadQuestionImages(currentQuestion, 4);
 
   document.getElementById("questionInfo").innerHTML =
     `<b>Question: ${getSectionQuestionNumber()}</b><br><b>Section: ${getSectionName()}</b>`;
@@ -590,41 +428,17 @@ function loadQuestion(){
     html += `<div class="subtitle">${q.subtitle}</div>`;
   }
 
-  // FINAL DISPLAY:
-  // English instruction/subtitle stays above.
-  // The original Japanese question is shown below.
-  // Do NOT translate the Japanese question into English here.
+  // Normal question: show main question here
   if(q.question && q.type !== "dialog" && q.type !== "double"){
     html += `<div class="mainQuestion">${q.question}</div>`;
   }
 
-  // Double question main prompt stays exactly as written in questions.js.
+  // Double question: show instruction/title only here
   if(q.type === "double" && q.question){
     html += `<div class="instruction">${q.question}</div>`;
   }
 
-  const questionTextBox = document.getElementById("questionText");
-
-  // Mobile layout: keep English instruction/subtitle above the original Japanese question.
-  if(window.matchMedia("(max-width: 900px)").matches){
-    questionTextBox.style.setProperty("display", "block", "important");
-    questionTextBox.style.setProperty("width", "100%", "important");
-  }
-
-  questionTextBox.innerHTML = html;
-
-  if(window.matchMedia("(max-width: 900px)").matches){
-    Array.from(questionTextBox.children).forEach(child => {
-      child.style.setProperty("display", "block", "important");
-      child.style.setProperty("width", "100%", "important");
-      child.style.setProperty("max-width", "100%", "important");
-      child.style.setProperty("flex", "none", "important");
-      child.style.setProperty("float", "none", "important");
-      child.style.setProperty("clear", "both", "important");
-      child.style.setProperty("text-align", "left", "important");
-    });
-  }
-
+  document.getElementById("questionText").innerHTML = html;
 
   const imgBox = document.querySelector(".image");
   const img = document.getElementById("questionImage");
@@ -738,13 +552,7 @@ function loadSingleQuestion(q){
       }
     }
 
-    if(userAnswers[currentQuestion] === index){
-      option.classList.add("selected");
-    }
-
-    option.onclick = function(){
-      selectSingleAnswer(index);
-    };
+    bindAnswerOption(option, index);
 
     container.appendChild(option);
   });
@@ -763,7 +571,6 @@ function loadDialogQuestion(q){
   dialogText.innerHTML = q.dialog || "";
   dialogText.style.whiteSpace = "pre-line";
   dialogText.style.lineHeight = "1.4";
-  dialogText.style.textAlign = "left";
   dialogWrap.appendChild(dialogText);
 
   if(q.sideImage){
@@ -792,13 +599,7 @@ function loadDialogQuestion(q){
       }
     }
 
-    if(userAnswers[currentQuestion] === index){
-      option.classList.add("selected");
-    }
-
-    option.onclick = function(){
-      selectSingleAnswer(index);
-    };
+    bindAnswerOption(option, index);
 
     container.appendChild(option);
   });
@@ -862,13 +663,7 @@ function loadDoubleQuestion(q){
         }
       }
 
-      if(userAnswers[currentQuestion][partIndex] === optionIndex){
-        option.classList.add("selected");
-      }
-
-      option.onclick = function(){
-        selectDoubleAnswer(partIndex, optionIndex);
-      };
+      bindAnswerOption(option, optionIndex, partIndex);
 
       row.appendChild(option);
     });
@@ -878,18 +673,66 @@ function loadDoubleQuestion(q){
   });
 }
 
-function selectSingleAnswer(index){
-  userAnswers[currentQuestion] = index;
-  loadQuestion();
+// Selection changes do not reload the question or reset listening audio.
+function hasQuestionAnswer(questionIndex){
+  const answer = userAnswers[questionIndex];
+  const question = questions[questionIndex];
+  if(!question) return false;
+  if(question.type === "double"){
+    return question.parts.some((part, partIndex) =>
+      answer?.[partIndex] !== undefined && answer?.[partIndex] !== null
+    );
+  }
+  return answer !== undefined && answer !== null;
 }
 
-function selectDoubleAnswer(partIndex, optionIndex){
-  if(!userAnswers[currentQuestion]){
-    userAnswers[currentQuestion] = {};
-  }
+function updateAnsweredPalette(){
+  const start = getSectionStart();
+  document.querySelectorAll("#palette .qbtn").forEach((button, offset) => {
+    button.classList.toggle("answered", hasQuestionAnswer(start + offset));
+  });
+}
 
-  userAnswers[currentQuestion][partIndex] = optionIndex;
-  loadQuestion();
+function bindAnswerOption(option, optionIndex, partIndex){
+  const questionIndex = currentQuestion;
+  const getSelected = () => partIndex === undefined
+    ? userAnswers[questionIndex]
+    : userAnswers[questionIndex]?.[partIndex];
+
+  option.classList.toggle("selected", getSelected() === optionIndex);
+
+  option.onclick = function(){
+    if(submitted || examProtectionPaused || questionIndex !== currentQuestion) return;
+
+    const wasSelected = getSelected() === optionIndex;
+
+    if(partIndex === undefined){
+      if(wasSelected){
+        delete userAnswers[questionIndex];
+      }else{
+        userAnswers[questionIndex] = optionIndex;
+      }
+    }else{
+      userAnswers[questionIndex] ??= {};
+      if(wasSelected){
+        delete userAnswers[questionIndex][partIndex];
+        if(!Object.keys(userAnswers[questionIndex]).length){
+          delete userAnswers[questionIndex];
+        }
+      }else{
+        userAnswers[questionIndex][partIndex] = optionIndex;
+      }
+    }
+
+    // Only update options within this answer group (important for double questions).
+    for(const sibling of option.parentElement.children){
+      if(sibling.classList.contains("option")){
+        sibling.classList.remove("selected");
+      }
+    }
+    option.classList.toggle("selected", !wasSelected);
+    updateAnsweredPalette();
+  };
 }
 
 function makePalette(){
@@ -904,6 +747,8 @@ function makePalette(){
     btn.className = "qbtn";
     btn.innerText = i - start + 1;
 
+    if(hasQuestionAnswer(i)) btn.classList.add("answered");
+
     if(i === currentQuestion) btn.classList.add("active");
 
     btn.onclick = function(){
@@ -915,152 +760,6 @@ function makePalette(){
     palette.appendChild(btn);
   }
 }
-
-
-// =========================================================
-// SET 5 SECTION-WISE PERFORMANCE
-// Top-level question/page boundaries:
-//   0-15   Script & Vocabulary
-//   16-27  Conversation & Expression
-//   28-36  Listening
-//   37-end Reading
-//
-// IMPORTANT:
-// Double-question parts are counted separately.
-// Therefore the logical answer-item totals are:
-//   Script & Vocabulary       16
-//   Conversation & Expression 12
-//   Listening                 12
-//   Reading                   12
-//   TOTAL                     52
-// =========================================================
-function getSet5SectionDefinitions(){
-  return [
-    { name: "Script & Vocabulary", start: 0, end: Math.min(16, questions.length) },
-    { name: "Conversation & Expression", start: Math.min(16, questions.length), end: Math.min(28, questions.length) },
-    { name: "Listening", start: Math.min(28, questions.length), end: Math.min(37, questions.length) },
-    { name: "Reading", start: Math.min(37, questions.length), end: questions.length }
-  ];
-}
-
-function getSet5SectionWiseStats(){
-  return getSet5SectionDefinitions().map(section => {
-    let correct = 0;
-    let wrong = 0;
-    let unanswered = 0;
-    let total = 0;
-
-    for(let index = section.start; index < section.end; index++){
-      const q = questions[index];
-      if(!q) continue;
-
-      if(q.type === "double" && Array.isArray(q.parts)){
-        q.parts.forEach((part, partIndex) => {
-          total++;
-
-          const selected =
-            userAnswers[index] &&
-            userAnswers[index][partIndex] !== undefined
-              ? userAnswers[index][partIndex]
-              : undefined;
-
-          if(selected === undefined || selected === null){
-            unanswered++;
-          }else if(selected === part.answer){
-            correct++;
-          }else{
-            wrong++;
-          }
-        });
-      }else{
-        total++;
-
-        const selected = userAnswers[index];
-
-        if(selected === undefined || selected === null){
-          unanswered++;
-        }else if(selected === q.answer){
-          correct++;
-        }else{
-          wrong++;
-        }
-      }
-    }
-
-    const percentage =
-      total > 0
-        ? Math.round((correct / total) * 100)
-        : 0;
-
-    return {
-      ...section,
-      correct,
-      wrong,
-      unanswered,
-      total,
-      percentage
-    };
-  });
-}
-
-function getSet5SectionWisePercentHtml(){
-  const stats = getSet5SectionWiseStats();
-
-  return `
-    <section class="section-performance">
-      <h2>Section-wise Performance</h2>
-
-      <div class="section-performance-grid">
-        ${stats.map(section => `
-          <div class="section-performance-card">
-
-            <div class="section-performance-title">
-              ${section.name}
-            </div>
-
-            <div class="section-performance-row">
-              <span>${section.correct} / ${section.total} correct</span>
-              <strong>${section.percentage}%</strong>
-            </div>
-
-            <div class="section-performance-bar">
-              <div
-                class="section-performance-fill"
-                style="width:${section.percentage}%">
-              </div>
-            </div>
-
-            <div class="section-performance-small">
-              Wrong: ${section.wrong}
-              &nbsp; | &nbsp;
-              Unanswered: ${section.unanswered}
-            </div>
-
-          </div>
-        `).join("")}
-      </div>
-    </section>
-  `;
-}
-
-function getSet5SectionFeedbackSummaryHtml(){
-  return `
-    <div class="feedback-section-summary">
-      <strong>Section-wise Performance</strong>
-
-      <div class="feedback-section-summary-list">
-        ${getSet5SectionWiseStats().map(section => `
-          <span>
-            ${section.name}:
-            ${section.correct}/${section.total}
-            (${section.percentage}%)
-          </span>
-        `).join("")}
-      </div>
-    </div>
-  `;
-}
-
 
 async function submitTest(){
   if(submitted) return;
@@ -1141,21 +840,6 @@ async function submitTest(){
          ${status}
        </span>`;
 
-    // Section-wise percentage is calculated only AFTER secure grading
-    // has returned and correct answers have been inserted into memory.
-    const sectionPercentText =
-      document.getElementById("sectionPercentText");
-
-    if(sectionPercentText){
-      sectionPercentText.style.setProperty("display", "block", "important");
-      sectionPercentText.style.setProperty("visibility", "visible", "important");
-      sectionPercentText.style.setProperty("opacity", "1", "important");
-      sectionPercentText.style.setProperty("width", "100%", "important");
-
-      sectionPercentText.innerHTML =
-        getSet5SectionWisePercentHtml();
-    }
-
     if(timerIntervalId){
       clearInterval(timerIntervalId);
       timerIntervalId = null;
@@ -1171,48 +855,56 @@ async function submitTest(){
     if(main) main.style.display = "none";
     if(footer) footer.style.display = "none";
 
+    // Stop exam protection before showing the result.
+    // Mobile browsers / Android WebView can fire blur/visibility events
+    // while switching UI state, so keeping exam protection active here
+    // can cover the result page with the security overlay.
+    stopExamProtection();
+
+    document.body.classList.remove(
+      "exam-security-active",
+      "exam-security-paused"
+    );
+
+    const securityOverlay = document.getElementById("examSecurityOverlay");
+    if(securityOverlay){
+      securityOverlay.style.display = "none";
+      securityOverlay.style.visibility = "hidden";
+      securityOverlay.style.pointerEvents = "none";
+    }
+
+    const watermark = document.getElementById("examWatermark");
+    if(watermark){
+      watermark.style.display = "none";
+      watermark.style.visibility = "hidden";
+    }
+
     // Show Result Screen
     const resultPage = document.getElementById("resultPage");
-
-    document.documentElement.classList.add("result-mode");
-    document.body.classList.add("result-mode");
-
-    document.documentElement.style.setProperty("height", "auto", "important");
-    document.documentElement.style.setProperty("overflow-y", "auto", "important");
-
-    document.body.style.setProperty("height", "auto", "important");
-    document.body.style.setProperty("min-height", "100vh", "important");
-    document.body.style.setProperty("max-height", "none", "important");
-    document.body.style.setProperty("overflow-y", "auto", "important");
-    document.body.style.setProperty("overflow-x", "hidden", "important");
-
-    const appShell = document.getElementById("appShell");
-    if(appShell){
-      appShell.style.setProperty("height", "auto", "important");
-      appShell.style.setProperty("min-height", "100vh", "important");
-      appShell.style.setProperty("max-height", "none", "important");
-      appShell.style.setProperty("overflow", "visible", "important");
-      appShell.style.setProperty("display", "block", "important");
-    }
-
     if(resultPage){
       resultPage.style.setProperty("display", "block", "important");
-      resultPage.style.setProperty("height", "auto", "important");
-      resultPage.style.setProperty("min-height", "100vh", "important");
-      resultPage.style.setProperty("max-height", "none", "important");
-      resultPage.style.setProperty("overflow", "visible", "important");
-
-      const resultBody = resultPage.querySelector(".resultBody");
-      if(resultBody){
-        resultBody.style.setProperty("height", "auto", "important");
-        resultBody.style.setProperty("max-height", "none", "important");
-        resultBody.style.setProperty("overflow", "visible", "important");
-        resultBody.style.setProperty("padding-bottom", "100px", "important");
-      }
+      resultPage.style.setProperty("visibility", "visible", "important");
+      resultPage.style.setProperty("opacity", "1", "important");
+      resultPage.style.setProperty("position", "relative", "important");
+      resultPage.style.setProperty("z-index", "100000", "important");
+      resultPage.style.width = "100%";
+      resultPage.style.minHeight = "100vh";
+      resultPage.style.height = "auto";
+      resultPage.style.overflow = "visible";
     }
 
+    // Make sure the mobile page itself can scroll to the result.
+    document.documentElement.style.overflowY = "auto";
+    document.body.style.overflowY = "auto";
+    document.body.style.height = "auto";
+    document.body.style.minHeight = "100vh";
+
+    // Mobile-safe scroll to the top of the result page.
     try{
       window.scrollTo(0, 0);
+      if(resultPage){
+        resultPage.scrollIntoView({ block: "start", inline: "nearest" });
+      }
     }catch(_){}
 
     setNavigationLock(false);
@@ -1788,13 +1480,13 @@ function ensureFeedbackStyle(){
 }
 
 function getFeedbackSectionLabel(index){
-  if(index < 16){
+  if(index < 12){
     return "文字<br>と<br>語彙<br><span>Script<br>and<br>Vocabulary</span>";
   }
-  if(index < 28){
+  if(index < 24){
     return "会話<br>と<br>表現<br><span>Conversation<br>and<br>Expression</span>";
   }
-  if(index < 37){
+  if(index < 33){
     return "聴解<br><span>Listening<br>Comprehension</span>";
   }
   return "読解<br><span>Reading<br>Comprehension</span>";
@@ -1990,9 +1682,6 @@ function showTestFeedbackPage(){
         <div class="feedback-score-summary">
           ${getFeedbackScoreSummaryHtml()}
         </div>
-
-        ${getSet5SectionFeedbackSummaryHtml()}
-
         <div class="feedback-note">
           Showing all ${totalFeedbackRows} question items. Double questions are shown separately as (a) and (b).
         </div>
