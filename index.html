@@ -4,7 +4,7 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
 <title>Miraisen JFT Mock Test</title>
-<link rel="stylesheet" href="style.css?v=20261219-answer-fix">
+<link rel="stylesheet" href="style.css?v=20261219-magarimas-standard">
 </head>
 <body>
 <noscript><div style="padding:20px;font-family:Arial,sans-serif;">JavaScript is required to use the Miraisen JFT Mock Test.</div></noscript>
@@ -14,7 +14,7 @@
   index.html is the approved Mock Test page only.
 -->
 <!-- MOCK TEST APP: approved user only -->
-<div id="appShell">
+<div id="appShell" hidden>
 <div class="top">
   <div id="questionInfo"><b>Question: 1</b><br><b>Section: Script and Vocabulary</b></div>
   <div class="timer">◴ Section Time Remaining<br><b id="time">60:00</b></div>
@@ -50,7 +50,8 @@
     </div>
 
     <div id="audioBox">
-      <audio id="audioPlayer" controls preload="auto">
+      <button id="playAudioBtn" type="button" hidden>▶ Play Audio</button>
+        <audio id="audioPlayer" preload="auto" hidden>
         <source id="audioSource" src="" type="audio/mpeg">
         Your browser does not support the audio element.
       </audio>
@@ -68,7 +69,7 @@
 <div class="footer">
   <div class="icons">⚙ ▦</div>
   <div>
-    <button id="flagBtn">⚑</button>
+    <button id="flagBtn" type="button" aria-label="Flag question" aria-pressed="false">⚑</button>
     <button id="backBtn">‹ Back</button>
     <button id="nextBtn">Next ›</button>
   </div>
@@ -127,7 +128,7 @@
 </div>
 </div>
 
-<script src="questions.js?v=20260814-capture-final"></script>
-<script src="script.js?v=20261219-answer-fix"></script>
+<script src="questions.js?v=20261219-magarimas-standard"></script>
+<script src="script.js?v=20261219-magarimas-standard"></script>
 </body>
 </html>
