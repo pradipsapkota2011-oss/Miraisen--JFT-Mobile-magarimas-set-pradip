@@ -6,13 +6,15 @@ let submitted = false;
 // =========================================================
 // FIREBASE SECURE TEST SETTINGS
 // Correct answers are not stored in the public questions.js.
-// This edition grades in the browser and saves the result to Firestore after submission.
+// Preserve the existing secure grading service. Answers are not added to questions.js.
 // =========================================================
 const MOCK_TEST_ID = "JFT-MOCK-01";
 let secureAttemptId = null;
 let secureSubmitResult = null;
 let timerIntervalId = null;
 let testAppStarted = false;
+let deadline = null;
+const flaggedQuestions = new Set();
 
 // =========================================================
 // EXAM CAPTURE / LEAK PROTECTION (WEB BEST-EFFORT)
@@ -252,32 +254,17 @@ let audioPlayingNow = false;
 function setNavigationLock(lock){
   audioPlayingNow = lock;
 
-  const nextBtn = document.getElementById("nextBtn");
-  const backBtn = document.getElementById("backBtn");
-  const finishBtn = document.querySelector(".finish");
-
-  if(nextBtn) nextBtn.disabled = lock;
-  if(backBtn) backBtn.disabled = lock;
-  if(finishBtn) finishBtn.disabled = lock;
-
-  document.querySelectorAll(".qbtn").forEach(btn => {
-    btn.style.pointerEvents = lock ? "none" : "auto";
-    btn.style.opacity = lock ? "0.5" : "1";
+  document.querySelectorAll("#palette .qbtn").forEach(item => {
+    item.disabled = lock || submitted || getSectionName() === "Listening";
   });
+  document.getElementById("nextBtn").disabled = lock || submitted;
+  document.querySelector(".finish").disabled = lock || submitted;
+  document.getElementById("backBtn").disabled = !canGoBack();
 }
 
-function getLanguageEnglish(q){
-  if(q.type === "double" && q.question){
-    return q.question;
-  }
-  if(q.instruction){
-    return q.instruction;
-  }
-  if(q.question){
-    return q.question;
-  }
-  return "Look at the question and choose the correct answer.";
-}
+
+
+
 
 // Convert question text to a stable form so small spacing / punctuation
 // differences do not break the Nepali translation.
@@ -307,7 +294,7 @@ function getLanguageNepali(text){
     "How do you write the underlined hiragana word in kanji?": "रेखाङ्कित हिरागाना शब्दलाई कान्जीमा कसरी लेखिन्छ?",
     "Read the dialog and choose the phrase that fits the most.": "संवाद पढेर सबैभन्दा मिल्ने वाक्यांश छान्नुहोस्।",
     "Choose the correct one.": "सही विकल्प छान्नुहोस्।",
-    "次の会話を聞いて、質問に答えてください。": "अर्को संवाद सुनेर प्रश्नहरूको उत्तर दिनुहोस्।",
+
 
     "Listen to the conversation and choose the correct answer. A company employee is talking in the cafe with a staff member who is leaving the company. What will the man drink?": "संवाद सुनेर सही उत्तर छान्नुहोस्। कम्पनीको क्याफेमा कम्पनी छोड्दै गरेको कर्मचारीसँग कुरा भइरहेको छ। पुरुषले के पिउनेछ?",
     "A company employee is calling the company to explain why he will be late. Why will the man be late?": "कम्पनीको कर्मचारीले आफू किन ढिला हुने हो भनेर कम्पनीमा फोन गरेर बताइरहेको छ। पुरुष किन ढिला हुनेछ?",
@@ -321,36 +308,16 @@ function getLanguageNepali(text){
     "You will hear a company officer explaining what to do during an earthquake. Listen to the conversation and answer the questions below. (a) What should do during an earthquake? (b) What should you do after the earthquake stops?": "कम्पनीका अधिकारीले भूकम्पको बेला के गर्ने भनेर व्याख्या गरेको सुन्नुहोस्।<br>(a) भूकम्प आउँदा के गर्नुपर्छ?<br>(b) भूकम्प रोकिएपछि के गर्नुपर्छ?"
   };
 
-  return translations[key] || "यो प्रश्न पढेर सही उत्तर छान्नुहोस्।";
+  return translations[key] || "";
 }
 
-// Extra Nepali text for Reading sub-questions that are written in Japanese.
-function getReadingPartsNepali(q){
-  if(!q || q.section !== "Reading") return "";
-
-  const readingTranslations = {
-    "36-37": "(a) के गर्नुभयो?<br>(b) के किन्नुभयो?",
-    "38-39": "(a) कसलाई उपहार दिइयो?<br>(b) उपहार के हो?",
-    "40-41": "(a) कार्यक्रम कहाँ हुन्छ?<br>(b) विद्यार्थीहरूले सबैभन्दा पहिले के गरे?",
-    "42-43": "(a) कहाँ हो?<br>(b) कति पैसा लाग्छ?",
-    "44-45": "(a) कहिले हो?<br>(b) के लिएर जानुपर्छ?",
-    "46-47": "(a) के गरेमा आइसक्रिम पाइन्छ?<br>(b) कहिले देखाउनुपर्छ?"
-  };
-
-  return readingTranslations[String(q.id)] || "";
+function getEnglishTranslationPairs(q){
+  return [...new Set([q.instruction, q.subtitle, q.question].map(normalizeLanguageText).filter(Boolean))]
+    .map(english => ({english, nepali: getLanguageNepali(english)}))
+    .filter(pair => pair.nepali);
 }
 
-function getQuestionNepali(q){
-  const englishSource = getLanguageEnglish(q);
-  let nepali = getLanguageNepali(englishSource);
 
-  const readingParts = getReadingPartsNepali(q);
-  if(readingParts){
-    nepali += "<br><br>" + readingParts;
-  }
-
-  return nepali;
-}
 
 function languageTextToHtml(text){
   return String(text || "")
@@ -369,51 +336,31 @@ function stripHtml(text){
 }
 
 
-function getSectionName(){
-  if(currentQuestion < 16) return "Script and Vocabulary";
-  if(currentQuestion < 28) return "Conversation and Expression";
-  if(currentQuestion < 37) return "Listening";
-  return "Reading";
+// Magarimas contains 16 vocabulary, 12 expression, 9 listening and 6 reading groups.
+const SECTION_RANGES = [
+  {start: 0, end: 16, name: "Script and Vocabulary"},
+  {start: 16, end: 28, name: "Conversation and Expression"},
+  {start: 28, end: 37, name: "Listening"},
+  {start: 37, end: questions.length, name: "Reading"}
+];
+function getSection(index = currentQuestion){
+  return SECTION_RANGES.find(range => index >= range.start && index < range.end);
 }
-
-function getSectionStart(){
-  if(currentQuestion < 16) return 0;
-  if(currentQuestion < 28) return 16;
-  if(currentQuestion < 37) return 28;
-  return 37;
-}
-
-function getSectionEnd(){
-  if(currentQuestion < 16) return 16;
-  if(currentQuestion < 28) return 28;
-  if(currentQuestion < 37) return 37;
-  return questions.length;
-}
-
-function getSectionQuestionNumber(){
-  return currentQuestion - getSectionStart() + 1;
-}
-
+function getSectionName(index = currentQuestion){ return getSection(index).name; }
+function getSectionStart(){ return getSection().start; }
+function getSectionEnd(index = currentQuestion){ return getSection(index).end; }
+function getSectionQuestionNumber(){ return currentQuestion - getSectionStart() + 1; }
 function updateSectionHighlight(){
-  document.querySelectorAll(".sec").forEach(sec => 
-    sec.classList.remove("activeSec")
-  );
-
-  if(currentQuestion < 16){
-    document.getElementById("sec1").classList.add("activeSec");
-  }
-  else if(currentQuestion < 28){
-    document.getElementById("sec2").classList.add("activeSec");
-  }
-  else if(currentQuestion < 37){
-    document.getElementById("sec3").classList.add("activeSec");
-  }
-  else{
-    document.getElementById("sec4").classList.add("activeSec");
-  }
+  document.querySelectorAll(".sec").forEach((sec, index) => {
+    sec.classList.toggle("activeSec", SECTION_RANGES[index] === getSection());
+  });
 }
+
+
+
 function loadQuestion(){
   const q = questions[currentQuestion];
+  document.querySelector(".content").classList.toggle("reading-content", getSectionName() === "Reading");
 
   document.getElementById("questionInfo").innerHTML =
     `<b>Question: ${getSectionQuestionNumber()}</b><br><b>Section: ${getSectionName()}</b>`;
@@ -458,6 +405,7 @@ function loadQuestion(){
   if(q.audio){
     audioCurrentKey = String(currentQuestion);
     audioIsPlayingAttempt = false;
+    playButton.textContent = "▶ Play Audio";
     setNavigationLock(false);
 
     audioPlayer.pause();
@@ -473,13 +421,15 @@ function loadQuestion(){
 
     if(played >= 2){
       audioPlayer.controls = false;
+      playButton.hidden = true;
 
       const msg = document.createElement("div");
       msg.id = "audioLimitMsg";
       msg.innerHTML = "<b style='color:red;font-size:16px;'>Audio can be played only 2 times.</b>";
       audioBox.appendChild(msg);
     }else{
-      audioPlayer.controls = true;
+      audioPlayer.controls = false;
+      playButton.hidden = false;
 
       const msg = document.createElement("div");
       msg.id = "audioLimitMsg";
@@ -521,7 +471,9 @@ function loadQuestion(){
   }
 
   updateSectionHighlight();
-  makePalette();
+  renderQuestionProgress();
+  document.getElementById("flagBtn").setAttribute("aria-pressed", String(flaggedQuestions.has(currentQuestion)));
+  document.getElementById("backBtn").disabled = !canGoBack();
 }
 
 function loadSingleQuestion(q){
@@ -702,7 +654,7 @@ function bindAnswerOption(option, optionIndex, partIndex){
   option.classList.toggle("selected", getSelected() === optionIndex);
 
   option.onclick = function(){
-    if(submitted || examProtectionPaused || questionIndex !== currentQuestion) return;
+    if(submitted || examProtectionPaused || !secureAttemptId || questionIndex !== currentQuestion) return;
 
     const wasSelected = getSelected() === optionIndex;
 
@@ -735,32 +687,72 @@ function bindAnswerOption(option, optionIndex, partIndex){
   };
 }
 
-function makePalette(){
+function renderQuestionProgress(){
   const palette = document.getElementById("palette");
-  palette.innerHTML = "";
+  palette.replaceChildren();
+  for (let index = getSectionStart(); index < getSectionEnd(); index++) {
+    const item = document.createElement("button");
+    item.type = "button";
+    item.className = "qbtn";
+    item.disabled = audioPlayingNow || submitted || getSectionName() === "Listening";
+    item.addEventListener("click", () => {
+      if (item.disabled || navigationBlocked() || index === currentQuestion ||
+          index < getSectionStart() || index >= getSectionEnd()) return;
 
-  let start = getSectionStart();
-  let end = getSectionEnd();
-
-  for(let i = start; i < end; i++){
-    const btn = document.createElement("div");
-    btn.className = "qbtn";
-    btn.innerText = i - start + 1;
-
-    if(hasQuestionAnswer(i)) btn.classList.add("answered");
-
-    if(i === currentQuestion) btn.classList.add("active");
-
-    btn.onclick = function(){
-      if(audioPlayingNow) return;
-      currentQuestion = i;
-      loadQuestion();
-    };
-
-    palette.appendChild(btn);
+      goToQuestion(index);
+      palette.querySelector('[aria-current="step"]')?.focus({ preventScroll: true });
+    });
+    item.textContent = index - getSectionStart() + 1;
+    item.classList.toggle("flagged", flaggedQuestions.has(index));
+    const answer = userAnswers[index];
+    const hasAnswer = questions[index].type === "double"
+      ? questions[index].parts.some((part, partIndex) => answer?.[partIndex] !== undefined)
+      : answer !== undefined;
+    if (hasAnswer) {
+      item.classList.add("answered");
+    }
+    if (index === currentQuestion) {
+      item.classList.add("active");
+      item.setAttribute("aria-current", "step");
+    }
+    palette.appendChild(item);
   }
 }
 
+
+
+function getResultGrade(score){
+  if(score >= 200) return "A2(2)";
+  if(score >= 175) return "A2(1)";
+  if(score >= 145) return "A1";
+  return "*";
+}
+function getServerScore(){
+  const value = secureSubmitResult?.score;
+  return value !== undefined && value !== null && value !== "" && Number.isFinite(Number(value)) ? Number(value) : null;
+}
+function getSectionPercentages(){
+  return SECTION_RANGES.map(({start,end,name}) => {
+    let correct=0, total=0, known=0;
+    for(let index=start;index<end;index++){
+      const q=questions[index];
+      (q.parts || [q]).forEach((part,partIndex)=>{
+        total++;
+        if(!Number.isInteger(part.answer) || !part.options[part.answer]) return;
+        known++;
+        const selected=q.type==="double"?userAnswers[index]?.[partIndex]:userAnswers[index];
+        if(selected===part.answer) correct++;
+      });
+    }
+    return {name,percentage:known===total && total ? Math.round(correct/total*100) : null};
+  });
+}
+function getGradeSummary(){
+  const score=getServerScore();
+  const grade=score===null?"Unavailable":getResultGrade(score);
+  return `<b>Result:</b> <span style="font-size:30px;font-weight:bold;color:${grade==="*"?"red":grade==="Unavailable"?"#666":"green"}">${grade}</span>
+    <dl class="result-section-percentages">${getSectionPercentages().map(({name,percentage})=>`<div><dt>${name}</dt><dd>${percentage===null?"—":percentage+"%"}</dd></div>`).join("")}</dl>`;
+}
 async function submitTest(){
   if(submitted) return;
   closeSubmitConfirm();
@@ -772,6 +764,7 @@ async function submitTest(){
 
   submitted = true;
   setNavigationLock(true);
+  document.getElementById("audioPlayer").pause();
 
   // Normalize unanswered values to null before local grading / Firestore save.
   const answersForServer = questions.map((q, index) => {
@@ -813,32 +806,12 @@ async function submitTest(){
       });
     }
 
-    const finalScore = Number(result.score || 0);
-    const correct = Number(result.correct || 0);
-    const wrong = Number(result.wrong || 0);
-    const unanswered = Number(result.unanswered || 0);
-    const totalMarks = Number(result.totalItems || 0);
-    const percent = Number(result.percentage || 0);
-    const status = result.result === "PASS" ? "PASS" : "FAIL";
-
-    document.getElementById("scoreText").innerHTML =
-      `<b>Total Score:</b> ${finalScore} / 250`;
-
-    document.getElementById("correctText").innerHTML =
-      `<b>Correct:</b> ${correct} / ${totalMarks}`;
-
-    document.getElementById("wrongText").innerHTML =
-      `<b>Wrong:</b> ${wrong}`;
-
-    document.getElementById("unansweredText").innerHTML =
-      `<b>Unanswered:</b> ${unanswered}`;
-
-    document.getElementById("percentText").innerHTML =
-      `<b>Percentage:</b> ${percent}%<br><br>
-       <b>Result:</b>
-       <span style="font-size:30px;font-weight:bold;color:${status === "PASS" ? "green" : "red"}">
-         ${status}
-       </span>`;
+    const finalScore = getServerScore();
+    document.getElementById("scoreText").innerHTML = `<b>Score:</b> ${finalScore===null?"Unavailable":finalScore+" / 250"}`;
+    for(const id of ["correctText","wrongText","unansweredText"]) document.getElementById(id)?.remove();
+    document.getElementById("percentText").innerHTML = getGradeSummary();
+    document.getElementById("nextSectionConfirmBox")?.remove();
+    closeLanguage1();
 
     if(timerIntervalId){
       clearInterval(timerIntervalId);
@@ -922,28 +895,16 @@ function closeResult(){
 }
 
 function openLanguage1(){
-  const q = questions[currentQuestion];
-  const english = languageTextToHtml(getLanguageEnglish(q));
-  const nepali = getQuestionNepali(q);
-
+  if(!secureAttemptId || submitted || examProtectionPaused) return;
+  const pairs = getEnglishTranslationPairs(questions[currentQuestion]);
   const modal = document.getElementById("langModal1");
-  const table = modal.querySelector("table");
-
-  if(table){
-    table.innerHTML = `
-      <tr>
-        <td><b>English</b></td>
-        <td>${english}</td>
-      </tr>
-      <tr>
-        <td><b>Nepali</b></td>
-        <td>${nepali}</td>
-      </tr>
-    `;
-  }
-
+  modal.querySelector("table").innerHTML = pairs.length
+    ? pairs.map(pair => `<tr><td><b>English</b></td><td>${languageTextToHtml(pair.english)}</td></tr><tr><td><b>Nepali</b></td><td>${languageTextToHtml(pair.nepali)}</td></tr>`).join("")
+    : '<tr><td colspan="2">यस प्रश्नमा अनुवाद गर्नुपर्ने अंग्रेजी निर्देशन छैन। मूल प्रश्न यथावत् छ।</td></tr>';
   modal.style.display = "block";
 }
+
+
 
 function closeLanguage1(){
   document.getElementById("langModal1").style.display = "none";
@@ -954,7 +915,7 @@ function closeLanguage1(){
 // Section ko last question bata Next thichda confirmation dekhaucha.
 // YES = next section, NO = same section ko last question ma basne.
 // =========================================================
-function showNextSectionConfirm(onYes){
+function showNextSectionConfirm(nextIndex){
   const oldBox = document.getElementById("nextSectionConfirmBox");
   if(oldBox) oldBox.remove();
 
@@ -975,10 +936,7 @@ function showNextSectionConfirm(onYes){
   `;
 
   const currentSection = getSectionName();
-  let nextSection = "";
-  if(currentQuestion < 16) nextSection = "Conversation and Expression";
-  else if(currentQuestion < 28) nextSection = "Listening";
-  else if(currentQuestion < 37) nextSection = "Reading";
+  const nextSection = getSectionName(nextIndex);
 
   overlay.innerHTML = `
     <div style="
@@ -992,10 +950,10 @@ function showNextSectionConfirm(onYes){
       font-family:Arial, Helvetica, sans-serif;
     ">
       <div style="font-size:20px;font-weight:700;margin-bottom:12px;">
-        Section Completed
+        Finish Section
       </div>
       <div style="font-size:17px;line-height:1.6;margin-bottom:8px;">
-        तपाईंले <b>${currentSection}</b> section पूरा गर्नुभयो।
+        <b>${currentSection}</b> section सक्ने हो? पुष्टि गरेपछि यो section मा फर्कन मिल्दैन।
       </div>
       <div style="font-size:18px;line-height:1.6;margin-bottom:24px;">
         के तपाईं अर्को section <b>${nextSection}</b> मा जान चाहनुहुन्छ?
@@ -1011,7 +969,7 @@ function showNextSectionConfirm(onYes){
           font-size:16px;
           font-weight:700;
           cursor:pointer;
-        ">Yes</button>
+        ">Finish Section</button>
         <button id="nextSectionNo" type="button" style="
           min-width:120px;
           padding:11px 28px;
@@ -1031,7 +989,7 @@ function showNextSectionConfirm(onYes){
 
   document.getElementById("nextSectionYes").onclick = function(){
     overlay.remove();
-    if(typeof onYes === "function") onYes();
+    goToQuestion(nextIndex);
   };
 
   document.getElementById("nextSectionNo").onclick = function(){
@@ -1039,31 +997,57 @@ function showNextSectionConfirm(onYes){
   };
 }
 
-document.getElementById("nextBtn").onclick = function(){
-  if(audioPlayingNow) return;
+function canGoBack(){
+  return !submitted && !audioPlayingNow && getSectionName() !== "Listening" &&
+    currentQuestion > getSectionStart();
+}
 
-  const sectionEnd = getSectionEnd();
-  const isLastQuestionOfSection =
-    currentQuestion === sectionEnd - 1 &&
-    currentQuestion < questions.length - 1;
+function navigationBlocked(){
+  return !secureAttemptId || examProtectionPaused || audioPlayingNow || submitted || document.getElementById("nextSectionConfirmBox") ||
+    document.getElementById("submitConfirmBox").style.display === "block" ||
+    document.getElementById("langModal1").style.display === "block";
+}
 
-  // Section end ma पुगेपछि confirmation
-  if(isLastQuestionOfSection){
-    showNextSectionConfirm(function(){
-      currentQuestion++;
-      loadQuestion();
-    });
-    return;
-  }
+function goToQuestion(index){
+  currentQuestion = index;
+  loadQuestion();
+  document.querySelector(".content").scrollTop = 0;
+}
 
-  // Normal Next
-  if(currentQuestion < questions.length - 1){
-    currentQuestion++;
-    loadQuestion();
-  }else{
-    // Whole test ko अन्तिम question
+function finishSection(){
+  if (navigationBlocked()) return;
+
+  const nextIndex = getSectionEnd();
+  if (nextIndex === questions.length) {
     openSubmitConfirm();
+  } else {
+    showNextSectionConfirm(nextIndex);
   }
+}
+
+document.getElementById("nextBtn").onclick = () => {
+  if (navigationBlocked()) return;
+
+  if (currentQuestion + 1 === getSectionEnd()) {
+    finishSection();
+  } else {
+    goToQuestion(currentQuestion + 1);
+  }
+};
+
+document.getElementById("backBtn").onclick = () => {
+  if (!navigationBlocked() && canGoBack()) {
+    goToQuestion(currentQuestion - 1);
+  }
+};
+
+document.querySelector(".finish").onclick = finishSection;
+document.getElementById("flagBtn").onclick = () => {
+  if(submitted || examProtectionPaused || !secureAttemptId) return;
+  if(flaggedQuestions.has(currentQuestion)) flaggedQuestions.delete(currentQuestion);
+  else flaggedQuestions.add(currentQuestion);
+  document.getElementById("flagBtn").setAttribute("aria-pressed", String(flaggedQuestions.has(currentQuestion)));
+  renderQuestionProgress();
 };
 
 function openSubmitConfirm(){
@@ -1081,61 +1065,45 @@ function closeSubmitConfirm(){
     box.style.display = "none";
   }
 }
-function isListeningQuestion(index){
-  return questions[index] && questions[index].section === "Listening";
-}
 
-document.getElementById("backBtn").onclick = function(){
-
-  // Listening section bhitra back jana namilne
-  if(isListeningQuestion(currentQuestion)){
-    return;
-  }
-
-  // Reading bata Listening ma back jana pani namilne
-  if(isListeningQuestion(currentQuestion - 1)){
-    return;
-  }
-
-  if(currentQuestion > 0){
-    currentQuestion--;
-    loadQuestion();
-  }
-};
-
-document.querySelector(".finish").onclick = function(){
-  if(audioPlayingNow) return;
-  submitTest();
-};
 
 function updateTimer(){
-  let minutes = Math.floor(totalSeconds / 60);
-  let seconds = totalSeconds % 60;
-
+  if(submitted || !deadline) return;
+  totalSeconds = Math.max(0, Math.ceil((deadline - Date.now()) / 1000));
+  const minutes = Math.floor(totalSeconds / 60);
+  const seconds = totalSeconds % 60;
   document.getElementById("time").innerText =
-    String(minutes).padStart(2,"0") + ":" +
-    String(seconds).padStart(2,"0");
-
-  if(totalSeconds > 0){
-    totalSeconds--;
-  }else{
-    submitTest();
-  }
+    String(minutes).padStart(2,"0") + ":" + String(seconds).padStart(2,"0");
+  if(totalSeconds === 0){ clearInterval(timerIntervalId); timerIntervalId = null; submitTest(); }
 }
+
 
 
 // Audio play limit + full lock while playing
 const limitedAudioPlayer = document.getElementById("audioPlayer");
+const playButton = document.getElementById("playAudioBtn");
+playButton.onclick = async () => {
+  if(submitted || examProtectionPaused || !secureAttemptId || audioCurrentKey === null || audioPlayingNow || ((audioPlayCounts[audioCurrentKey] || 0) >= 2 && !audioIsPlayingAttempt)) return;
+  try { 
+    if(!audioIsPlayingAttempt) limitedAudioPlayer.currentTime = 0;
+    await limitedAudioPlayer.play();
+  } catch(e) {
+    setNavigationLock(false);
+    const msg = document.getElementById("audioLimitMsg");
+    if(msg) msg.textContent = "Audio could not be played. Please try again.";
+  }
+};
 
 limitedAudioPlayer.addEventListener("play", function(){
   if(audioCurrentKey === null) return;
 
   const played = audioPlayCounts[audioCurrentKey] || 0;
 
-  if(played >= 2){
+  if(played >= 2 && !audioIsPlayingAttempt){
     limitedAudioPlayer.pause();
     limitedAudioPlayer.currentTime = 0;
     limitedAudioPlayer.controls = false;
+  playButton.hidden = true;
     setNavigationLock(false);
     alert("Audio can be played only 2 times.");
     return;
@@ -1145,6 +1113,7 @@ limitedAudioPlayer.addEventListener("play", function(){
   // This stops students from pausing, replaying, seeking, or pressing buttons.
   setNavigationLock(true);
   limitedAudioPlayer.controls = false;
+  playButton.hidden = true;
 
   if(!audioIsPlayingAttempt){
     audioPlayCounts[audioCurrentKey] = played + 1;
@@ -1160,6 +1129,7 @@ limitedAudioPlayer.addEventListener("play", function(){
 
 limitedAudioPlayer.addEventListener("ended", function(){
   audioIsPlayingAttempt = false;
+  playButton.textContent = "▶ Play Audio";
   setNavigationLock(false);
 
   if(audioCurrentKey === null) return;
@@ -1169,23 +1139,37 @@ limitedAudioPlayer.addEventListener("ended", function(){
 
   if(played >= 2){
     limitedAudioPlayer.controls = false;
+  playButton.hidden = true;
     if(msg){
       msg.innerHTML = "<b style='color:red;font-size:16px;'>Audio can be played only 2 times.</b>";
     }
   }else{
-    limitedAudioPlayer.controls = true;
+    limitedAudioPlayer.controls = false;
+    playButton.hidden = false;
     if(msg){
       msg.innerHTML = "<span style='font-size:14px;color:#555;'>Audio plays left: " + (2 - played) + "</span>";
     }
   }
 });
 
-// Prevent seeking/dragging audio progress
-limitedAudioPlayer.addEventListener("seeking", function(){
-  if(audioPlayingNow){
-    limitedAudioPlayer.currentTime = limitedAudioPlayer.currentTime;
-  }
+limitedAudioPlayer.addEventListener("error", function(){
+  if(audioCurrentKey === null || submitted) return;
+  audioIsPlayingAttempt = false;
+  setNavigationLock(false);
+  limitedAudioPlayer.controls = false;
+  playButton.hidden = true;
+  const msg = document.getElementById("audioLimitMsg");
+  if(msg) msg.textContent = "Audio could not be loaded. You may continue.";
 });
+
+limitedAudioPlayer.addEventListener("pause", function(){
+  if(submitted || audioCurrentKey === null || !audioIsPlayingAttempt || limitedAudioPlayer.ended) return;
+  setNavigationLock(false);
+  playButton.hidden = false;
+  playButton.textContent = "Resume Audio";
+});
+
+
 
 
 // =========================================================
@@ -1480,45 +1464,33 @@ function ensureFeedbackStyle(){
 }
 
 function getFeedbackSectionLabel(index){
-  if(index < 12){
+  if(getSectionName(index) === "Script and Vocabulary"){
     return "文字<br>と<br>語彙<br><span>Script<br>and<br>Vocabulary</span>";
   }
-  if(index < 24){
+  if(getSectionName(index) === "Conversation and Expression"){
     return "会話<br>と<br>表現<br><span>Conversation<br>and<br>Expression</span>";
   }
-  if(index < 33){
+  if(getSectionName(index) === "Listening"){
     return "聴解<br><span>Listening<br>Comprehension</span>";
   }
   return "読解<br><span>Reading<br>Comprehension</span>";
 }
 
 function getFeedbackCategoryLabel(q, index, partIndex){
-  if(index < 4){
-    return "語の意味<br><span>Word Meaning</span>";
-  }
-  if(index < 7){
+  const section = getSectionName(index);
+  if(section === "Script and Vocabulary"){
+    const prompt = [q.instruction, q.question].join(" ").toLowerCase();
+    if(prompt.includes("underlined kanji")) return "漢字の読み<br><span>Kanji Reading</span>";
+    if(prompt.includes("kanji")) return "漢字の意味と用法<br><span>Kanji Meaning and Usage</span>";
+    if(prompt.includes("illustration")) return "語の意味<br><span>Word Meaning</span>";
     return "語の用法<br><span>Word Usage</span>";
   }
-  if(index < 11){
-    return "漢字の読み<br><span>Kanji Reading</span>";
-  }
-  if(index < 12){
-    return "漢字の意味と用法<br><span>Kanji Meaning and Usage</span>";
-  }
-  if(index < 24){
-    if(q.section === "Grammar"){
-      return "文法<br><span>Grammar</span>";
-    }
-    return "表現<br><span>Expression</span>";
-  }
-  if(index < 33){
-    if(partIndex !== undefined && partIndex !== null){
-      return "内容理解<br><span>Comprehending Content</span>";
-    }
-    return "内容理解<br><span>Comprehending Content</span>";
-  }
+  if(section === "Conversation and Expression") return q.section === "Grammar" ? "文法<br><span>Grammar</span>" : "表現<br><span>Expression</span>";
+  if(section === "Listening") return "内容理解<br><span>Comprehending Content</span>";
   return "内容理解<br><span>Reading Comprehension</span>";
 }
+
+
 
 function getFeedbackAnswerHtml(options, index){
   if(index === undefined || index === null || index === ""){
@@ -1556,27 +1528,27 @@ function getFeedbackRowsData(){
     if(q.type === "double" && q.parts){
       q.parts.forEach((part, partIndex) => {
         const selected = userAnswers[index] ? userAnswers[index][partIndex] : undefined;
-        const isCorrect = selected === part.answer;
+        const isCorrect = Number.isInteger(part.answer) && part.options[part.answer] !== undefined ? selected === part.answer : null;
         rows.push({
           no: displayNo,
           section: getFeedbackSectionLabel(index),
           category: getFeedbackCategoryLabel(q, index, partIndex),
           result: isCorrect,
           selected: getFeedbackAnswerHtml(part.options, selected),
-          correct: getFeedbackAnswerHtml(part.options, part.answer)
+          correct: isCorrect===null?"Not provided":getFeedbackAnswerHtml(part.options, part.answer)
         });
         displayNo++;
       });
     }else{
       const selected = userAnswers[index];
-      const isCorrect = selected === q.answer;
+      const isCorrect = Number.isInteger(q.answer) && q.options[q.answer] !== undefined ? selected === q.answer : null;
       rows.push({
         no: displayNo,
         section: getFeedbackSectionLabel(index),
         category: getFeedbackCategoryLabel(q, index, null),
         result: isCorrect,
         selected: getFeedbackAnswerHtml(q.options, selected),
-        correct: getFeedbackAnswerHtml(q.options, q.answer)
+        correct: isCorrect===null?"Not provided":getFeedbackAnswerHtml(q.options, q.answer)
       });
       displayNo++;
     }
@@ -1605,7 +1577,7 @@ function getFeedbackRows(){
         <td class="feedback-no-cell">${row.no}</td>
         ${showSection ? `<td class="feedback-section-cell" rowspan="${sectionCounts[row.section]}">${row.section}</td>` : ""}
         <td class="feedback-category-cell">${row.category}</td>
-        <td class="feedback-result-cell ${row.result ? "correct-mark" : "wrong-mark"}">${row.result ? "○" : "×"}</td>
+        <td class="feedback-result-cell ${row.result ? "correct-mark" : "wrong-mark"}">${row.result===null?"—":row.result?"○":"×"}</td>
         <td class="feedback-selected-cell">${row.selected}</td>
         <td class="feedback-correct-cell">${row.correct}</td>
       </tr>
@@ -1616,50 +1588,9 @@ function getFeedbackRows(){
 }
 
 function getFeedbackScoreSummaryHtml(){
-  let correct = 0;
-  let wrong = 0;
-  let unanswered = 0;
-  let total = 0;
-
-  questions.forEach((q, index) => {
-    if(q.type === "double" && q.parts){
-      q.parts.forEach((part, partIndex) => {
-        total++;
-        const selected = userAnswers[index] ? userAnswers[index][partIndex] : undefined;
-        if(selected === undefined){
-          unanswered++;
-        }else if(selected === part.answer){
-          correct++;
-        }else{
-          wrong++;
-        }
-      });
-    }else{
-      total++;
-      const selected = userAnswers[index];
-      if(selected === undefined){
-        unanswered++;
-      }else if(selected === q.answer){
-        correct++;
-      }else{
-        wrong++;
-      }
-    }
-  });
-
-  const score = total > 0 ? Math.round((correct / total) * 250) : 0;
-  const percent = total > 0 ? Math.round((correct / total) * 100) : 0;
-  const status = score >= 200 ? "PASS" : "FAIL";
-
-  return `
-    <span>Total Score: ${score} / 250</span>
-    <span>Total Questions: ${total}</span>
-    <span>Correct: ${correct} / ${total}</span>
-    <span>Wrong: ${wrong}</span>
-    <span>Unanswered: ${unanswered}</span>
-    <span>Percentage: ${percent}%</span>
-    <span style="color:${status === "PASS" ? "green" : "red"};">Result: ${status}</span>
-  `;
+  const score=getServerScore();
+  const grade=score===null?"Unavailable":getResultGrade(score);
+  return `<span>Score: ${score===null?"Unavailable":score+" / 250"}</span><span>Result: ${grade}</span>${getSectionPercentages().map(({name,percentage})=>`<span>${name}: ${percentage===null?"—":percentage+"%"}</span>`).join("")}`;
 }
 
 function showTestFeedbackPage(){
@@ -1735,6 +1666,8 @@ async function startSecureTestApplication(){
 
     // Activate capture/leak protection only after the approved attempt really starts.
     startExamProtection(user);
+    document.getElementById("appShell").hidden = false;
+    deadline = Date.now() + 60 * 60 * 1000;
 
     loadQuestion();
     updateTimer();
