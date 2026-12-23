@@ -1,134 +1,1685 @@
 <!DOCTYPE html>
-<html>
+<html lang="en">
 <head>
 <meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
-<title>Miraisen JFT Mock Test</title>
-<link rel="stylesheet" href="style.css?v=20261219-magarimas-standard">
+<meta name="viewport" content="width=device-width,initial-scale=1.0">
+<title>Miraisen JFT Mock Test Sets</title>
+
+<style>
+*{box-sizing:border-box}
+
+body{
+  margin:0;
+  font-family:Arial,Helvetica,sans-serif;
+  background:#eef1f3;
+  color:#111;
+  min-height:100vh;
+}
+
+.header{
+  background:#101010;
+  color:#fff;
+  padding:24px 18px;
+}
+
+.header-inner{
+  max-width:650px;
+  margin:auto;
+  display:flex;
+  justify-content:space-between;
+  align-items:center;
+  gap:15px;
+}
+
+.header h1{
+  margin:0;
+  font-size:24px;
+}
+
+.header p{
+  margin:6px 0 0;
+  color:#ccc;
+  font-size:14px;
+}
+
+.logout-btn{
+  background:#ffdc95;
+  color:#111;
+  border:none;
+  border-radius:8px;
+  padding:10px 18px;
+  font-weight:bold;
+  cursor:pointer;
+}
+
+.green-line{
+  height:12px;
+  background:#5b922b;
+}
+
+.container{
+  width:min(600px,94%);
+  margin:28px auto 40px;
+}
+
+.welcome{
+  background:#fff;
+  border:1px solid #ddd;
+  border-radius:12px;
+  padding:16px 18px;
+  margin-bottom:20px;
+}
+
+.welcome-title{
+  font-weight:bold;
+  margin-bottom:5px;
+}
+
+#userEmail{
+  color:#555;
+  font-size:14px;
+}
+
+.set-card{
+  background:#fff;
+  border:1px solid #d5d5d5;
+  border-radius:14px;
+  margin-bottom:16px;
+  padding:20px;
+  box-shadow:0 4px 14px rgba(0,0,0,.07);
+}
+
+.set-number{
+  display:inline-block;
+  background:#101010;
+  color:#fff;
+  padding:6px 12px;
+  border-radius:6px;
+  font-size:13px;
+  font-weight:bold;
+  margin-bottom:12px;
+}
+
+.google-set-number{
+  background:#b3261e;
+}
+
+.set-card h2{
+  margin:0 0 6px;
+  font-size:21px;
+}
+
+.set-card p{
+  color:#666;
+  margin:0 0 16px;
+  font-size:14px;
+}
+
+.start-btn{
+  width:100%;
+  border:none;
+  background:#5b922b;
+  color:#fff;
+  padding:15px;
+  font-size:17px;
+  font-weight:bold;
+  border-radius:9px;
+  cursor:pointer;
+}
+
+.google-form-btn{
+  background:#b3261e;
+}
+
+.start-btn:hover{
+  background:#4c7d23;
+}
+
+.google-form-btn:hover{
+  background:#8e1d17;
+}
+
+.start-btn:disabled{
+  background:#aaa;
+  cursor:not-allowed;
+}
+
+.start-btn:active{
+  transform:scale(.99);
+}
+
+#loadingScreen{
+  position:fixed;
+  inset:0;
+  background:#eef1f3;
+  z-index:9999;
+  display:flex;
+  align-items:center;
+  justify-content:center;
+  text-align:center;
+}
+
+.loading-box{
+  background:#fff;
+  padding:25px;
+  border-radius:12px;
+  border:1px solid #ddd;
+  width:min(400px,90%);
+}
+
+.loading-box h2{
+  margin-top:0;
+}
+
+#errorBox{
+  display:none;
+  background:#fff0f0;
+  color:#8d0000;
+  border:1px solid #efbbbb;
+  border-radius:10px;
+  padding:15px;
+  margin-bottom:20px;
+}
+
+
+/* NEW FOLDER DESIGN */
+
+#newFolderCard, #newFolderCard2027{
+  border:2px solid #5b922b;
+  background:#fff;
+}
+
+.folder-head{
+  display:flex;
+  gap:12px;
+  align-items:center;
+  margin-bottom:14px;
+}
+
+.folder-icon{
+  font-size:32px;
+  line-height:1;
+}
+
+.folder-head h2{
+  margin:0 0 5px;
+}
+
+.folder-head p{
+  margin:0;
+}
+
+.new-password-form{
+  padding:16px 0 0;
+}
+
+.new-password-form label{
+  display:block;
+  font-weight:bold;
+  margin-bottom:8px;
+}
+
+.new-password-form input{
+  width:100%;
+  padding:12px;
+  font-size:16px;
+  border:1px solid #bbb;
+  border-radius:8px;
+  margin-bottom:10px;
+}
+
+.new-password-actions{
+  display:flex;
+  gap:8px;
+}
+
+.new-password-actions .start-btn{
+  flex:1;
+}
+
+.secondary-btn{
+  padding:12px 16px;
+  border:1px solid #bbb;
+  border-radius:8px;
+  background:#fff;
+  color:#333;
+  cursor:pointer;
+  font-weight:bold;
+}
+
+.new-error{
+  margin:8px 0 !important;
+  color:#b3261e !important;
+  font-size:14px;
+}
+
+.new-set-item{
+  border:1px solid #ddd;
+  border-radius:10px;
+  padding:14px;
+  margin-top:12px;
+}
+
+.new-set-item h3{
+  margin:0 0 12px;
+  font-size:18px;
+}
+
+.new-set-top{
+  display:flex;
+  align-items:center;
+  justify-content:space-between;
+  gap:10px;
+  margin:14px 0 6px;
+}
+
+.new-set-top strong{
+  color:#4c7d23;
+}
+
+[hidden]{
+  display:none!important;
+}
+
+@media(max-width:600px){
+
+  .header-inner{
+    align-items:flex-start;
+  }
+
+  .header h1{
+    font-size:20px;
+  }
+
+  .logout-btn{
+    padding:9px 12px;
+  }
+
+  .container{
+    margin-top:18px;
+  }
+
+  .set-card{
+    padding:17px;
+  }
+
+}
+</style>
 </head>
+
 <body>
-<noscript><div style="padding:20px;font-family:Arial,sans-serif;">JavaScript is required to use the Miraisen JFT Mock Test.</div></noscript>
 
-<!--
-  Student authentication and approval are handled by login.html.
-  index.html is the approved Mock Test page only.
--->
-<!-- MOCK TEST APP: approved user only -->
-<div id="appShell" hidden>
-<div class="top">
-  <div id="questionInfo"><b>Question: 1</b><br><b>Section: Script and Vocabulary</b></div>
-  <div class="timer">◴ Section Time Remaining<br><b id="time">60:00</b></div>
-  <button class="finish">Finish Section</button>
-</div>
-
-<div class="green">
-  <span>Test: Japan Foundation Test for Basic Japanese</span>
-  <span>Candidate: Miraisen Language Center &nbsp; | &nbsp; <span id="sessionUserEmail"></span> &nbsp; <button id="testLogoutBtn" type="button" style="background:#fff;color:#355f16;border:0;border-radius:4px;padding:3px 7px;font-weight:bold;cursor:pointer;">Logout</button></span>
-</div>
-
-<div class="main">
-
-  <div class="sections">
-    <div id="sec1" class="sec activeSec">Script &<br>Vocabulary</div>
-    <div id="sec2" class="sec">Conversation<br>& Expression</div>
-    <div id="sec3" class="sec">Listening</div>
-    <div id="sec4" class="sec">Reading</div>
-  </div>
-
-  <div class="palette" id="palette"></div>
-
-  <div class="content">
-    <div class="question-panel">
-    <div class="inst" id="questionText"></div>
-
-    <div class="lang">
-      <button onclick="openLanguage1()">🖼 Your Language 1 ↗</button>
-    </div>
-
-    <div class="image" id="questionImageBox">
-      <img id="questionImage" src="" alt="">
-    </div>
-
-    <div id="audioBox">
-      <button id="playAudioBtn" type="button" hidden>▶ Play Audio</button>
-        <audio id="audioPlayer" preload="auto" hidden>
-        <source id="audioSource" src="" type="audio/mpeg">
-        Your browser does not support the audio element.
-      </audio>
-    </div>
-
-    <div id="speakerBox">
-      <img id="speakerImg" src="" alt="">
-    </div>
-
-    <div id="optionContainer"></div>
-    </div>
+<div id="loadingScreen">
+  <div class="loading-box">
+    <h2>Miraisen JFT</h2>
+    <p>Login verification हुँदैछ...</p>
   </div>
 </div>
 
-<div class="footer">
-  <div class="icons">⚙ ▦</div>
-  <div>
-    <button id="flagBtn" type="button" aria-label="Flag question" aria-pressed="false">⚑</button>
-    <button id="backBtn">‹ Back</button>
-    <button id="nextBtn">Next ›</button>
-  </div>
-</div>
+<div class="header">
 
-<div id="langModal1" class="modal">
-  <div class="modal-head">
-    Your Language 1
-    <span class="close" onclick="closeLanguage1()">×</span>
-  </div>
+  <div class="header-inner">
 
-  <table>
-    <tr>
-      <td><b>English</b></td>
-      <td>Look at the illustration and choose the correct word.</td>
-    </tr>
-    <tr>
-      <td><b>Nepali</b></td>
-      <td>चित्र हेरेर सही शब्द छान्नुहोस्।</td>
-    </tr>
-  </table>
-</div>
-<div id="submitConfirmBox" class="modal">
-  <div class="modal-head">
-    Submit Test
-    <span class="close" onclick="closeSubmitConfirm()">×</span>
-  </div>
-  <div class="result-content">
-    <h2>Do you want to submit the test?</h2>
-    <button onclick="submitTest()" class="confirmYes">Yes</button>
-    <button onclick="closeSubmitConfirm()" class="confirmNo">No</button>
-  </div>
-</div>
-<div id="resultPage" style="display:none">
-
-    <div class="resultHeader">
-        Test Result
+    <div>
+      <h1>Miraisen JFT Mock Test</h1>
+      <p>Select your Mock Test Set</p>
     </div>
 
-    <div class="resultBody">
+    <button
+      class="logout-btn"
+      id="logoutBtn"
+      type="button">
+      Logout
+    </button>
 
-        <h1>Result</h1>
+  </div>
 
-        <p id="scoreText"></p>
-        <p id="correctText"></p>
-        <p id="wrongText"></p>
-        <p id="unansweredText"></p>
-        <p id="percentText"></p>
+</div>
 
-        <button onclick="location.reload()">
-            Finish
+<div class="green-line"></div>
+
+<div class="container">
+
+  <div id="errorBox"></div>
+
+  <div class="welcome">
+
+    <div class="welcome-title">
+      Welcome, Approved Student
+    </div>
+
+    <div id="userEmail">
+      Checking account...
+    </div>
+
+  </div>
+
+
+  <!-- NEW PASSWORD PROTECTED FOLDER -->
+
+  <section
+    class="set-card"
+    id="newFolderCard"
+    aria-labelledby="newFolderTitle">
+
+    <div class="folder-head">
+
+      <span class="folder-icon" aria-hidden="true">📁</span>
+
+      <div>
+
+        <h2 id="newFolderTitle">
+          New Mock Test Sets
+        </h2>
+
+        <p id="newFolderDescription">
+          5 JFT mock tests · Password required
+        </p>
+
+      </div>
+
+    </div>
+
+    <button
+      class="start-btn"
+      id="openNewFolder"
+      type="button"
+      aria-expanded="false">
+      🔒 Open New Sets
+    </button>
+
+
+    <!-- PASSWORD FORM -->
+
+    <form
+      id="newPasswordForm"
+      class="new-password-form"
+      hidden>
+
+      <label for="newPassword">
+        Enter folder password
+      </label>
+
+      <input
+        id="newPassword"
+        type="password"
+        required
+        autocomplete="off"
+        autocapitalize="off"
+        spellcheck="false"
+        placeholder="Enter Password">
+
+      <div class="new-password-actions">
+
+        <button
+          class="start-btn"
+          id="unlockNewSets"
+          type="submit">
+          Unlock
         </button>
 
+        <button
+          class="secondary-btn"
+          id="cancelNewPassword"
+          type="button">
+          Cancel
+        </button>
+
+      </div>
+
+      <p
+        id="newPasswordError"
+        class="new-error"
+        role="alert"
+        hidden>
+      </p>
+
+    </form>
+
+
+    <!-- UNLOCKED NEW SETS -->
+
+    <div id="newSetList" hidden>
+
+      <div class="new-set-top">
+
+        <strong>
+          🔓 New sets unlocked
+        </strong>
+
+        <button
+          class="secondary-btn"
+          id="lockNewFolder"
+          type="button">
+          Lock folder
+        </button>
+
+      </div>
+
     </div>
 
-</div>
+  </section>
+
+
+  <!-- 2027 PASSWORD PROTECTED FOLDER -->
+
+  <section
+    class="set-card"
+    id="newFolderCard2027"
+    aria-labelledby="newFolderTitle2027">
+
+    <div class="folder-head">
+
+      <span class="folder-icon" aria-hidden="true">📁</span>
+
+      <div>
+
+        <h2 id="newFolderTitle2027">
+          2027 Mock Test Sets
+        </h2>
+
+        <p id="newFolderDescription2027">
+          5 JFT mock tests · Password required
+        </p>
+
+      </div>
+
+    </div>
+
+    <button
+      class="start-btn"
+      id="openNewFolder2027"
+      type="button"
+      aria-expanded="false">
+      🔒 Open 2027 Sets
+    </button>
+
+
+    <!-- PASSWORD FORM -->
+
+    <form
+      id="newPasswordForm2027"
+      class="new-password-form"
+      hidden>
+
+      <label for="newPassword2027">
+        Enter folder password
+      </label>
+
+      <input
+        id="newPassword2027"
+        type="password"
+        required
+        autocomplete="off"
+        autocapitalize="off"
+        spellcheck="false"
+        placeholder="Enter Password">
+
+      <div class="new-password-actions">
+
+        <button
+          class="start-btn"
+          id="unlockNewSets2027"
+          type="submit">
+          Unlock
+        </button>
+
+        <button
+          class="secondary-btn"
+          id="cancelNewPassword2027"
+          type="button">
+          Cancel
+        </button>
+
+      </div>
+
+      <p
+        id="newPasswordError2027"
+        class="new-error"
+        role="alert"
+        hidden>
+      </p>
+
+    </form>
+
+
+    <!-- UNLOCKED NEW SETS -->
+
+    <div id="newSetList2027" hidden>
+
+      <div class="new-set-top">
+
+        <strong>
+          🔓 2027 sets unlocked
+        </strong>
+
+        <button
+          class="secondary-btn"
+          id="lockNewFolder2027"
+          type="button">
+          Lock folder
+        </button>
+
+      </div>
+
+    </div>
+
+  </section>
+
+
+  <!-- OLD MOCK TEST SETS -->
+
+  <div id="allSets"></div>
+
 </div>
 
-<script src="questions.js?v=20261219-magarimas-standard"></script>
-<script src="script.js?v=20261219-magarimas-standard"></script>
+
+<!-- FIREBASE SDK -->
+
+<script src="https://www.gstatic.com/firebasejs/12.16.0/firebase-app-compat.js"></script>
+
+<script src="https://www.gstatic.com/firebasejs/12.16.0/firebase-auth-compat.js"></script>
+
+<script src="https://www.gstatic.com/firebasejs/12.16.0/firebase-firestore-compat.js"></script>
+
+
+<script>
+
+let auth = null;
+let db = null;
+
+
+/* ====================================
+   NEW MOCK TEST SETS
+==================================== */
+
+const newSets = [
+
+  {
+    number: 1,
+    title: "とめます",
+    link: "https://pradipsapkota2011-oss.github.io/Miraisen--tomemasmocktest/"
+  },
+
+  {
+    number: 2,
+    title: "くだもの",
+    link: "https://pradipsapkota2011-oss.github.io/Miraisen--JFT2026-kudamono/"
+  },
+  {
+    number: 3,
+    title: "ほん",
+    link: "https://pradipsapkota2011-oss.github.io/Miraisen--hon/"
+  },
+
+  {
+    number: 4,
+    title: "うみ",
+    link: "https://pradipsapkota2011-oss.github.io/Miraisen--JFT-umiset/"
+  },
+
+  {
+    number: 5,
+    title: "まがります",
+    link: "https://pradipsapkota2011-oss.github.io/Miraisen--JFT-Mobile-magarimas-set-pradip/"
+  }
+
+];
+
+
+/* ====================================
+   PASSWORD VERIFICATION SYSTEM
+   Client-side folder lock
+==================================== */
+
+const NEW_FOLDER_PASSWORD_HASH =
+  "b2823da52139ce25243171b7afdf2596ce32d5623fd0a70a295c7ffc66d65c39";
+
+let approvedStudent = false;
+
+let newFolderUnlocked = false;
+
+let unlockGeneration = 0;
+
+
+const folderButton =
+  document.getElementById("openNewFolder");
+
+const passwordForm =
+  document.getElementById("newPasswordForm");
+
+const passwordInput =
+  document.getElementById("newPassword");
+
+const passwordError =
+  document.getElementById("newPasswordError");
+
+const unlockButton =
+  document.getElementById("unlockNewSets");
+
+const newSetList =
+  document.getElementById("newSetList");
+
+
+/* LOCK NEW FOLDER */
+
+function lockNewSets(){
+
+  unlockGeneration++;
+
+  newFolderUnlocked = false;
+
+  passwordForm.reset();
+
+  passwordError.hidden = true;
+  passwordError.textContent = "";
+
+  passwordForm.hidden = true;
+
+  newSetList.hidden = true;
+
+  folderButton.hidden = false;
+
+  folderButton.setAttribute(
+    "aria-expanded",
+    "false"
+  );
+
+  unlockButton.disabled = false;
+
+}
+
+
+/* PASSWORD ERROR */
+
+function showFolderError(message){
+
+  passwordError.textContent = message;
+
+  passwordError.hidden = false;
+
+}
+
+
+/* OPEN PASSWORD BOX */
+
+folderButton.addEventListener("click", () => {
+
+  if(!approvedStudent || !auth?.currentUser){
+
+    return;
+
+  }
+
+  passwordError.hidden = true;
+
+  passwordForm.hidden = false;
+
+  folderButton.setAttribute(
+    "aria-expanded",
+    "true"
+  );
+
+  passwordInput.focus();
+
+});
+
+
+document.getElementById("cancelNewPassword")
+  .addEventListener("click", lockNewSets);
+
+
+document.getElementById("lockNewFolder")
+  .addEventListener("click", lockNewSets);
+
+
+/* DISPLAY NEW SETS */
+
+newSets.forEach(set => {
+
+  const card = document.createElement("div");
+
+  card.className = "new-set-item";
+
+
+  const label = document.createElement("span");
+
+  label.className = "set-number";
+
+  label.textContent = "NEW SET " + set.number;
+
+
+  const title = document.createElement("h3");
+
+  title.textContent = set.title;
+
+
+  const button = document.createElement("button");
+
+  button.className = "start-btn";
+
+  button.type = "button";
+
+  button.textContent =
+    "Start New Set " + set.number;
+
+
+  button.addEventListener("click", () => {
+
+    if(
+      newFolderUnlocked &&
+      approvedStudent &&
+      auth?.currentUser
+    ){
+
+      openSet(set.link);
+
+    }
+
+  });
+
+
+  card.append(label, title, button);
+
+  newSetList.appendChild(card);
+
+});
+
+
+/* UNLOCK FOLDER */
+
+passwordForm.addEventListener(
+  "submit",
+  async event => {
+
+    event.preventDefault();
+
+    if(
+      !approvedStudent ||
+      !auth?.currentUser ||
+      unlockButton.disabled
+    ){
+
+      return;
+
+    }
+
+    passwordError.hidden = true;
+
+    unlockButton.disabled = true;
+
+    const generation = ++unlockGeneration;
+
+
+    try{
+
+      const bytes = new TextEncoder().encode(
+        passwordInput.value
+      );
+
+      const digest = await crypto.subtle.digest(
+        "SHA-256",
+        bytes
+      );
+
+      const hex = Array.from(
+        new Uint8Array(digest),
+        b => b.toString(16).padStart(2,"0")
+      ).join("");
+
+
+      if(
+        generation !== unlockGeneration ||
+        !approvedStudent ||
+        !auth?.currentUser
+      ){
+
+        return;
+
+      }
+
+
+      if(hex !== NEW_FOLDER_PASSWORD_HASH){
+
+        showFolderError(
+          "Incorrect password. Please try again."
+        );
+
+        passwordInput.select();
+
+        return;
+
+      }
+
+
+      newFolderUnlocked = true;
+
+      passwordForm.reset();
+
+      passwordForm.hidden = true;
+
+      folderButton.hidden = true;
+
+      newSetList.hidden = false;
+
+
+    }catch(error){
+
+      if(generation === unlockGeneration){
+
+        showFolderError(
+          "Unable to verify password. Please reopen the app and try again."
+        );
+
+      }
+
+    }finally{
+
+      if(generation === unlockGeneration){
+
+        unlockButton.disabled = false;
+
+      }
+
+    }
+
+  }
+);
+
+
+/* AUTO LOCK WHEN LEAVING PAGE */
+
+window.addEventListener(
+  "pagehide",
+  lockNewSets
+);
+
+
+window.addEventListener(
+  "pageshow",
+  event => {
+
+    if(event.persisted){
+
+      lockNewSets();
+
+    }
+
+  }
+);
+
+
+/* 2027 MOCK TEST LINKS — replace each title and empty link with the actual test details. */
+const newSets2027 = [
+  { number: 1, title: "Mock Test 1", link: "" },
+  { number: 2, title: "Mock Test 2", link: "" },
+  { number: 3, title: "Mock Test 3", link: "" },
+  { number: 4, title: "Mock Test 4", link: "" },
+  { number: 5, title: "Mock Test 5", link: "" }
+];
+
+/* ====================================
+   PASSWORD VERIFICATION SYSTEM
+   Client-side folder lock
+==================================== */
+
+const NEW_FOLDER_PASSWORD_HASH2027 =
+  "4528e6882bbad2db7ab252fcdd34d42fdc231ecf8757e1c71e873934f4b3130f";
+
+
+
+let newFolderUnlocked2027 = false;
+
+let unlockGeneration2027 = 0;
+
+
+const folderButton2027 =
+  document.getElementById("openNewFolder2027");
+
+const passwordForm2027 =
+  document.getElementById("newPasswordForm2027");
+
+const passwordInput2027 =
+  document.getElementById("newPassword2027");
+
+const passwordError2027 =
+  document.getElementById("newPasswordError2027");
+
+const unlockButton2027 =
+  document.getElementById("unlockNewSets2027");
+
+const newSetList2027 =
+  document.getElementById("newSetList2027");
+
+
+/* LOCK NEW FOLDER */
+
+function lockNewSets2027(){
+
+  unlockGeneration2027++;
+
+  newFolderUnlocked2027 = false;
+
+  passwordForm2027.reset();
+
+  passwordError2027.hidden = true;
+  passwordError2027.textContent = "";
+
+  passwordForm2027.hidden = true;
+
+  newSetList2027.hidden = true;
+
+  folderButton2027.hidden = false;
+
+  folderButton2027.setAttribute(
+    "aria-expanded",
+    "false"
+  );
+
+  unlockButton2027.disabled = false;
+
+}
+
+
+/* PASSWORD ERROR */
+
+function showFolderError2027(message){
+
+  passwordError2027.textContent = message;
+
+  passwordError2027.hidden = false;
+
+}
+
+
+/* OPEN PASSWORD BOX */
+
+folderButton2027.addEventListener("click", () => {
+
+  if(!approvedStudent || !auth?.currentUser){
+
+    return;
+
+  }
+
+  passwordError2027.hidden = true;
+
+  passwordForm2027.hidden = false;
+
+  folderButton2027.setAttribute(
+    "aria-expanded",
+    "true"
+  );
+
+  passwordInput2027.focus();
+
+});
+
+
+document.getElementById("cancelNewPassword2027")
+  .addEventListener("click", lockNewSets2027);
+
+
+document.getElementById("lockNewFolder2027")
+  .addEventListener("click", lockNewSets2027);
+
+
+/* DISPLAY NEW SETS */
+
+newSets2027.forEach(set => {
+
+  const card = document.createElement("div");
+
+  card.className = "new-set-item";
+
+
+  const label = document.createElement("span");
+
+  label.className = "set-number";
+
+  label.textContent = "2027 SET " + set.number;
+
+
+  const title = document.createElement("h3");
+
+  title.textContent = set.title;
+
+
+  const button = document.createElement("button");
+
+  button.className = "start-btn";
+
+  button.type = "button";
+
+  button.textContent =
+    set.link ? "Start 2027 Set " + set.number : "Coming soon";
+
+  button.disabled = !set.link;
+
+
+  button.addEventListener("click", () => {
+
+    if(
+      set.link &&
+      newFolderUnlocked2027 &&
+      approvedStudent &&
+      auth?.currentUser
+    ){
+
+      openSet(set.link);
+
+    }
+
+  });
+
+
+  card.append(label, title, button);
+
+  newSetList2027.appendChild(card);
+
+});
+
+
+/* UNLOCK FOLDER */
+
+passwordForm2027.addEventListener(
+  "submit",
+  async event => {
+
+    event.preventDefault();
+
+    if(
+      !approvedStudent ||
+      !auth?.currentUser ||
+      unlockButton2027.disabled
+    ){
+
+      return;
+
+    }
+
+    passwordError2027.hidden = true;
+
+    unlockButton2027.disabled = true;
+
+    const generation = ++unlockGeneration2027;
+
+
+    try{
+
+      const bytes = new TextEncoder().encode(
+        passwordInput2027.value
+      );
+
+      const digest = await crypto.subtle.digest(
+        "SHA-256",
+        bytes
+      );
+
+      const hex = Array.from(
+        new Uint8Array(digest),
+        b => b.toString(16).padStart(2,"0")
+      ).join("");
+
+
+      if(
+        generation !== unlockGeneration2027 ||
+        !approvedStudent ||
+        !auth?.currentUser
+      ){
+
+        return;
+
+      }
+
+
+      if(hex !== NEW_FOLDER_PASSWORD_HASH2027){
+
+        showFolderError2027(
+          "Incorrect password. Please try again."
+        );
+
+        passwordInput2027.select();
+
+        return;
+
+      }
+
+
+      newFolderUnlocked2027 = true;
+
+      passwordForm2027.reset();
+
+      passwordForm2027.hidden = true;
+
+      folderButton2027.hidden = true;
+
+      newSetList2027.hidden = false;
+
+
+    }catch(error){
+
+      if(generation === unlockGeneration2027){
+
+        showFolderError2027(
+          "Unable to verify password. Please reopen the app and try again."
+        );
+
+      }
+
+    }finally{
+
+      if(generation === unlockGeneration2027){
+
+        unlockButton2027.disabled = false;
+
+      }
+
+    }
+
+  }
+);
+
+
+/* AUTO LOCK WHEN LEAVING PAGE */
+
+window.addEventListener(
+  "pagehide",
+  lockNewSets2027
+);
+
+
+window.addEventListener(
+  "pageshow",
+  event => {
+
+    if(event.persisted){
+
+      lockNewSets2027();
+
+    }
+
+  }
+);
+
+
+/* ====================================
+   OLD MOCK TEST SETS
+   SET 2 AND SET 28 MOVED
+   SET 5 REMOVED
+==================================== */
+
+const sets = [
+
+{
+  number:1,
+  title:"かわいい",
+  type:"html",
+  link:"https://pradipsapkota2011-oss.github.io/Miraisen--JFT-kawai/"
+},
+
+{
+  number:3,
+  title:"てつだいます",
+  type:"html",
+  link:"https://pradipsapkota2011-oss.github.io/Miraisen--JFT-tetsudau/"
+},
+
+{
+  number:4,
+  title:"かざります",
+  type:"html",
+  link:"https://pradipsapkota2011-oss.github.io/Miraisen--JFT-New-Mix-Set/"
+},
+
+{
+  number:6,
+  title:"トイレ",
+  type:"form",
+  link:"https://docs.google.com/forms/d/e/1FAIpQLSeCnxPT_BpDjbiTWjlTIrbwbkRwjzzdlExKkRP-B-TMC-NWJw/viewform?usp=header"
+},
+
+{
+  number:7,
+  title:"そら",
+  type:"form",
+  link:"https://docs.google.com/forms/d/e/1FAIpQLSdN298iRrjA-ULG56vqDrsI3jskZvdM8uELRI1pjM2_J09Z_g/viewform?usp=header"
+},
+
+{
+  number:8,
+  title:"くろい",
+  type:"form",
+  link:"https://docs.google.com/forms/d/e/1FAIpQLSfjei9_0TNp0Ap83lgHmgTkSlOZllZviBhN2uo6tCfTX62FHA/viewform?usp=header"
+},
+
+{
+  number:9,
+  title:"くつした",
+  type:"form",
+  link:"https://docs.google.com/forms/d/e/1FAIpQLScwNGz52lGLKeOH0nGcKpcUZhVXP9Q8zQFNdhV2wBM-Z1TBjQ/viewform?usp=header"
+},
+
+{
+  number:10,
+  title:"サラダ・にげます",
+  type:"form",
+  link:"https://docs.google.com/forms/d/e/1FAIpQLSezh2VKeSXQpbZ7HNK6_Rdd0lP1IJIVmP0DZUmRSdbD3fCHlw/viewform?usp=publish-editor"
+},
+
+{
+  number:11,
+  title:"たな・せき",
+  type:"form",
+  link:"https://docs.google.com/forms/d/e/1FAIpQLSdQNYOiRdSsTxh3gBST12DMB8wwMwgqq4z5RbE84I6-Dozduw/viewform?usp=header"
+},
+
+{
+  number:12,
+  title:"お母さん",
+  type:"form",
+  link:"https://docs.google.com/forms/d/e/1FAIpQLSeAmbCsPUvsWscukH35VmUkfVWtba_q7auaQourkIsrSy72-w/viewform?usp=header"
+},
+
+{
+  number:13,
+  title:"公園",
+  type:"form",
+  link:"https://docs.google.com/forms/d/e/1FAIpQLSdbt5-P46kUFZpR831xUjnFTilAsk0kR-wtF6lkyb8BZ2MjhQ/viewform?usp=header"
+},
+
+{
+  number:14,
+  title:"たな",
+  type:"form",
+  link:"https://docs.google.com/forms/d/e/1FAIpQLSeNafuIuYAIGgYY7hKZyIc_omjjutGsEb--ko2IMFVOkfxy6w/viewform?usp=header"
+},
+
+{
+  number:15,
+  title:"げんかん",
+  type:"form",
+  link:"https://docs.google.com/forms/d/e/1FAIpQLSfi0yLUZj-i_9znaBhiB_Jj7P638BozrGcVUpHsNLGWfFkuhg/viewform?usp=header"
+},
+
+{
+  number:16,
+  title:"さいふ",
+  type:"form",
+  link:"https://docs.google.com/forms/d/e/1FAIpQLSfb8mxPkgUd67zDkCmDV6S1GXyxcvzpUbzMYFmsJx1Wk8oFFg/viewform?usp=header"
+},
+
+{
+  number:17,
+  title:"起きます",
+  type:"form",
+  link:"https://docs.google.com/forms/d/e/1FAIpQLSf6EhQOyGg6PeCbDYjAp9w5ZbhnY_0ehAb8-BANH3jIEpTB2g/viewform?usp=header"
+},
+
+{
+  number:18,
+  title:"じむしつ",
+  type:"form",
+  link:"https://docs.google.com/forms/d/e/1FAIpQLSe-ToilytU4wQKIBAMjAp_CioqdkD8anWJ-DvatjKH_qSw9jQ/viewform?usp=header"
+},
+
+{
+  number:19,
+  title:"自転車",
+  type:"form",
+  link:"https://docs.google.com/forms/d/e/1FAIpQLSeH4v1fur_8h3tDJY2vD_XrrQ-uny_UXE-xApR8UuZOfhypsA/viewform?usp=header"
+},
+
+{
+  number:20,
+  title:"バス",
+  type:"form",
+  link:"https://docs.google.com/forms/d/e/1FAIpQLSfe2S4eNAE-q8zKEgegT7jeZnIZ-MYbDvXlc5-g19TVADW-0g/viewform?usp=header"
+},
+
+{
+  number:21,
+  title:"サラダ",
+  type:"form",
+  link:"https://docs.google.com/forms/d/e/1FAIpQLSeY--nWiQBcVEtFclYBKfoHBt0-UbAH79YCZw_LHUPihpqSLg/viewform?usp=header"
+},
+
+{
+  number:22,
+  title:"そば",
+  type:"form",
+  link:"https://docs.google.com/forms/d/e/1FAIpQLSeQxfFB4CkqZRPmdiQjev1PWuGU_Et4l6VUmugNzMFiJ5AbwQ/viewform?usp=header"
+},
+
+{
+  number:23,
+  title:"コーヒー",
+  type:"form",
+  link:"https://docs.google.com/forms/d/e/1FAIpQLSciTns1RVMLA5ujJl_FiafwmZ_G4lGr3NcoQSlSYnfBcaevlQ/viewform?usp=header"
+},
+
+{
+  number:24,
+  title:"父",
+  type:"form",
+  link:"https://docs.google.com/forms/d/e/1FAIpQLSf842znyHBrmQBaru8jok7lYbQP5aqKr6vjpghkWT9F_FiCaA/viewform?usp=header"
+},
+
+{
+  number:25,
+  title:"パンダ",
+  type:"form",
+  link:"https://docs.google.com/forms/d/e/1FAIpQLSfbm8FlobPfCCfJ4ZWlOnrQ844NwHTYORDi_Tc__5DWTXE6Vg/viewform?usp=header"
+},
+
+{
+  number:26,
+  title:"とめます",
+  type:"form",
+  link:"https://docs.google.com/forms/d/e/1FAIpQLSeHRVEyqiSGRKKHudnxKvGLNjZvIoDk3CXenaApZR-VYGFYMQ/viewform?usp=header"
+},
+
+{
+  number:27,
+  title:"がくせい",
+  type:"form",
+  link:"https://docs.google.com/forms/d/e/1FAIpQLSdNq0mKvcdH-NogH_0-C3bQpgvvkqPshvBiALhBbiCBRvYlVw/viewform?usp=header"
+},
+
+{
+  number:29,
+  title:"会話と表現",
+  type:"form",
+  link:"https://docs.google.com/forms/d/e/1FAIpQLSf70XdONSlTfuJZ7uHG2lYYH9USsh811mWFfPJz5D9AiLi5Tw/viewform?usp=header"
+},
+
+{
+  number:30,
+  title:"おります",
+  type:"form",
+  link:"https://docs.google.com/forms/d/e/1FAIpQLSdrWrv-zYoISXe3oHu3mVHJq1WkIM-ziFRkfIM54FXvV7h7YA/viewform?usp=header"
+},
+
+{
+  number:31,
+  title:"はれます",
+  type:"form",
+  link:"https://docs.google.com/forms/d/e/1FAIpQLSfHlMATqlAQSB2aSH1fKysL9hPLU0tJYvWR6FFzN7YN3_Ap1A/viewform?usp=header"
+},
+
+{
+  number:32,
+  title:"New- れんしゅう",
+  type:"form",
+  link:"https://docs.google.com/forms/d/e/1FAIpQLSdn4Jm6ITPIgMAGfzILl2lK1w6kth6EAkzqWn4btVl7nJL2cA/viewform?usp=header"
+}
+
+];
+
+
+/* DISPLAY OLD SETS */
+
+function displaySets(){
+
+  document.getElementById("allSets").innerHTML =
+    sets.map(s => `
+
+      <div class="set-card">
+
+        <div class="set-number ${s.type === 'form' ? 'google-set-number' : ''}">
+          SET ${s.number}
+        </div>
+
+        <h2>${s.title}</h2>
+
+        <p>JFT Mock Test Set ${s.number}</p>
+
+        <button
+          class="start-btn ${s.type === 'form' ? 'google-form-btn' : ''}"
+          type="button"
+          onclick="openSet('${s.link}')">
+
+          Start Set ${s.number}
+
+        </button>
+
+      </div>
+
+    `).join("");
+
+}
+
+
+/* ====================================
+   FIREBASE CONFIGURATION
+==================================== */
+
+function extractObject(text,name){
+
+  const re = new RegExp(
+    'export\\s+const\\s+' +
+    name +
+    '\\s*=\\s*({[\\s\\S]*?})\\s*;'
+  );
+
+  const match = text.match(re);
+
+  if(!match){
+
+    throw new Error(
+      name + ' firebase-config.js मा भेटिएन।'
+    );
+
+  }
+
+  return Function(
+    '"use strict";return (' + match[1] + ')'
+  )();
+
+}
+
+
+/* INITIALIZE FIREBASE */
+
+async function initFirebase(){
+
+  try{
+
+    const response = await fetch(
+      './firebase-config.js',
+      {cache:'no-store'}
+    );
+
+    if(!response.ok){
+
+      throw new Error(
+        'firebase-config.js load भएन।'
+      );
+
+    }
+
+    const text = await response.text();
+
+    const firebaseConfig = extractObject(
+      text,
+      'firebaseConfig'
+    );
+
+    if(!firebase.apps.length){
+
+      firebase.initializeApp(firebaseConfig);
+
+    }
+
+    auth = firebase.auth();
+
+    db = firebase.firestore();
+
+    await auth.setPersistence(
+      firebase.auth.Auth.Persistence.LOCAL
+    );
+
+    checkLogin();
+
+  }catch(error){
+
+    showError(error.message || error);
+
+  }
+
+}
+
+
+/* FIREBASE AUTHENTICATION */
+
+function checkLogin(){
+
+  auth.onAuthStateChanged(async user => {
+
+    approvedStudent = false;
+
+    lockNewSets();
+    lockNewSets2027();
+
+    if(!user){
+
+      location.replace('login.html');
+
+      return;
+
+    }
+
+
+    try{
+
+      await user.getIdToken(true);
+
+      const snap = await db
+        .collection('users')
+        .doc(user.uid)
+        .get();
+
+
+      if(!snap.exists){
+
+        await auth.signOut();
+
+        location.replace('login.html');
+
+        return;
+
+      }
+
+
+      const status = String(
+        snap.data().accessStatus || ''
+      ).toLowerCase();
+
+
+      if(status !== 'approved'){
+
+        await auth.signOut();
+
+        location.replace('login.html');
+
+        return;
+
+      }
+
+
+      approvedStudent = true;
+
+
+      document.getElementById('userEmail')
+        .textContent =
+          user.email || 'Approved User';
+
+
+      document.getElementById('loadingScreen')
+        .style.display = 'none';
+
+
+    }catch(error){
+
+      showError(error.message || error);
+
+    }
+
+  });
+
+}
+
+
+/* OPEN TEST SET */
+
+function openSet(url){
+
+  if(
+    !approvedStudent ||
+    !auth ||
+    !auth.currentUser
+  ){
+
+    location.href = 'login.html';
+
+    return;
+
+  }
+
+  location.href = url;
+
+}
+
+
+/* LOGOUT */
+
+document.getElementById('logoutBtn')
+  .onclick = async () => {
+
+    approvedStudent = false;
+
+    lockNewSets();
+    lockNewSets2027();
+
+    try{
+
+      if(auth){
+
+        await auth.signOut();
+
+      }
+
+    }catch(e){}
+
+    location.replace('login.html');
+
+  };
+
+
+/* ERROR MESSAGE */
+
+function showError(message){
+
+  document.getElementById('loadingScreen')
+    .style.display = 'none';
+
+  const box =
+    document.getElementById('errorBox');
+
+  box.style.display = 'block';
+
+  box.textContent = 'Error: ' + message;
+
+}
+
+
+/* START APP */
+
+displaySets();
+
+initFirebase();
+
+</script>
+
 </body>
 </html>
