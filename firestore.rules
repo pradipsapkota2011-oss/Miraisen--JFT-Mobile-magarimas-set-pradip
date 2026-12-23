@@ -56,8 +56,35 @@ service cloud.firestore {
       allow delete: if isMiraisenAdmin();
     }
 
+    // Private management records: only the existing verified administrator.
+    function isManagementAdmin() {
+      return isMiraisenAdmin() && request.auth.token.email_verified == true;
+    }
+
+    match /mlcStudents/{id} {
+      allow read, create, update: if isManagementAdmin();
+      allow delete: if false;
+    }
+    match /mlcCourses/{id} {
+      allow read, create, update: if isManagementAdmin();
+      allow delete: if false;
+    }
+    match /mlcBatches/{id} {
+      allow read, create, update: if isManagementAdmin();
+      allow delete: if false;
+    }
+    match /mlcAttendance/{id} {
+      allow read, create: if isManagementAdmin();
+      allow update, delete: if false;
+    }
+    match /mlcPayments/{id} {
+      allow read, create: if isManagementAdmin();
+      allow update, delete: if false;
+    }
+
     match /{document=**} {
       allow read, write: if false;
     }
   }
 }
+
