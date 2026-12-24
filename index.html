@@ -1,5 +1,6 @@
 <!DOCTYPE html>
 <html lang="ja">
+
 <head>
 
 <meta charset="UTF-8">
@@ -9,9 +10,10 @@ content="width=device-width, initial-scale=1.0, viewport-fit=cover">
 
 <title>Miraisen JFT Mock Test - まがります</title>
 
-<link rel="stylesheet" href="style.css?v=20261224">
+<link rel="stylesheet" href="style.css?v=20261224-2">
 
-<style>
+<style id="watermarkHardStop">
+
 #examWatermark,
 body.exam-security-active #examWatermark,
 body.exam-security-paused #examWatermark{
@@ -23,6 +25,33 @@ body.exam-security-paused #examWatermark{
   overflow:hidden !important;
   pointer-events:none !important;
 }
+
+#playAudioBtn{
+  background:#5b922b;
+  color:#fff;
+  border:none;
+  border-radius:6px;
+  padding:12px 24px;
+  font-size:16px;
+  font-weight:bold;
+  cursor:pointer;
+}
+
+#playAudioBtn:disabled{
+  background:#aaa;
+  cursor:not-allowed;
+}
+
+#audioLimitMsg{
+  margin-top:8px;
+  font-size:14px;
+  color:#555;
+}
+
+#audioPlayer{
+  display:none;
+}
+
 </style>
 
 </head>
@@ -35,20 +64,30 @@ body.exam-security-paused #examWatermark{
   </div>
 </noscript>
 
+
+<!-- MAIN EXAM APPLICATION -->
+
 <div id="appShell">
+
 
   <!-- TOP HEADER -->
 
   <div class="top">
 
     <div id="questionInfo">
+
       <b>Question: 1</b><br>
+
       <b>Section: Script and Vocabulary</b>
+
     </div>
 
     <div class="timer">
+
       ◴ Section Time Remaining<br>
+
       <b id="time">60:00</b>
+
     </div>
 
     <button class="finish" type="button">
@@ -58,7 +97,7 @@ body.exam-security-paused #examWatermark{
   </div>
 
 
-  <!-- GREEN HEADER -->
+  <!-- GREEN INFORMATION BAR -->
 
   <div class="green">
 
@@ -67,15 +106,22 @@ body.exam-security-paused #examWatermark{
     </span>
 
     <span>
+
       Candidate: Miraisen Language Center
+
       &nbsp; | &nbsp;
+
       <span id="sessionUserEmail"></span>
+
+      &nbsp;
 
       <button
         id="testLogoutBtn"
         type="button"
         style="background:#fff;color:#355f16;border:0;border-radius:4px;padding:3px 7px;font-weight:bold;cursor:pointer;">
+
         Logout
+
       </button>
 
     </span>
@@ -83,28 +129,37 @@ body.exam-security-paused #examWatermark{
   </div>
 
 
-  <!-- MAIN EXAM -->
+  <!-- MAIN EXAM AREA -->
 
   <div class="main">
 
-    <!-- SECTIONS -->
+
+    <!-- EXAM SECTIONS -->
 
     <div class="sections">
 
       <div id="sec1" class="sec activeSec">
+
         Script &amp;<br>Vocabulary
+
       </div>
 
       <div id="sec2" class="sec">
+
         Conversation<br>&amp; Expression
+
       </div>
 
       <div id="sec3" class="sec">
+
         Listening
+
       </div>
 
       <div id="sec4" class="sec">
+
         Reading
+
       </div>
 
     </div>
@@ -121,6 +176,9 @@ body.exam-security-paused #examWatermark{
 
       <div class="question-panel">
 
+
+        <!-- QUESTION TEXT -->
+
         <div class="inst" id="questionText"></div>
 
 
@@ -131,7 +189,9 @@ body.exam-security-paused #examWatermark{
           <button
             type="button"
             onclick="openLanguage1()">
+
             🖼 Your Language 1 ↗
+
           </button>
 
         </div>
@@ -156,7 +216,6 @@ body.exam-security-paused #examWatermark{
 
           <audio
             id="audioPlayer"
-            controls
             preload="auto">
 
             <source
@@ -164,9 +223,25 @@ body.exam-security-paused #examWatermark{
               src=""
               type="audio/mpeg">
 
-            Your browser does not support audio.
+            Your browser does not support the audio element.
 
           </audio>
+
+
+          <!-- CUSTOM AUDIO PLAY BUTTON -->
+
+          <button
+            id="playAudioBtn"
+            type="button">
+
+            ▶ Play Audio
+
+          </button>
+
+
+          <!-- AUDIO PLAY LIMIT MESSAGE -->
+
+          <div id="audioLimitMsg"></div>
 
         </div>
 
@@ -188,6 +263,7 @@ body.exam-security-paused #examWatermark{
 
         <div id="optionContainer"></div>
 
+
       </div>
 
     </div>
@@ -199,20 +275,30 @@ body.exam-security-paused #examWatermark{
 
   <div class="footer">
 
-    <div class="icons">⚙ ▦</div>
+    <div class="icons">
+
+      ⚙ ▦
+
+    </div>
 
     <div>
 
       <button id="flagBtn" type="button">
+
         ⚑
+
       </button>
 
       <button id="backBtn" type="button">
+
         ‹ Back
+
       </button>
 
       <button id="nextBtn" type="button">
+
         Next ›
+
       </button>
 
     </div>
@@ -233,7 +319,9 @@ body.exam-security-paused #examWatermark{
     <span
       class="close"
       onclick="closeLanguage1()">
+
       ×
+
     </span>
 
   </div>
@@ -241,17 +329,27 @@ body.exam-security-paused #examWatermark{
   <table>
 
     <tr>
+
       <td><b>English</b></td>
+
       <td>
+
         Look at the illustration and choose the correct word.
+
       </td>
+
     </tr>
 
     <tr>
+
       <td><b>Nepali</b></td>
+
       <td>
+
         चित्र हेरेर सही शब्द छान्नुहोस्।
+
       </td>
+
     </tr>
 
   </table>
@@ -259,7 +357,7 @@ body.exam-security-paused #examWatermark{
 </div>
 
 
-<!-- SUBMIT CONFIRMATION -->
+<!-- SUBMIT CONFIRMATION MODAL -->
 
 <div id="submitConfirmBox" class="modal">
 
@@ -270,27 +368,37 @@ body.exam-security-paused #examWatermark{
     <span
       class="close"
       onclick="closeSubmitConfirm()">
+
       ×
+
     </span>
 
   </div>
 
   <div class="result-content">
 
-    <h2>Do you want to submit the test?</h2>
+    <h2>
+
+      Do you want to submit the test?
+
+    </h2>
 
     <button
       type="button"
       onclick="submitTest()"
       class="confirmYes">
+
       Yes
+
     </button>
 
     <button
       type="button"
       onclick="closeSubmitConfirm()"
       class="confirmNo">
+
       No
+
     </button>
 
   </div>
@@ -303,7 +411,9 @@ body.exam-security-paused #examWatermark{
 <div id="resultPage" style="display:none">
 
   <div class="resultHeader">
+
     Test Result
+
   </div>
 
   <div class="resultBody">
@@ -320,17 +430,26 @@ body.exam-security-paused #examWatermark{
 
     <p id="percentText"></p>
 
+
+    <!-- SECTION WISE RESULT -->
+
     <div
       id="sectionPercentText"
       style="display:block;width:100%;margin-top:18px;">
+
     </div>
+
+
+    <!-- FINISH BUTTON -->
 
     <button
       id="resultFinishBtn"
       class="resultFinishBtn"
       type="button"
       onclick="if(typeof showTestFeedbackPage==='function'){showTestFeedbackPage();}else{location.reload();}">
+
       Finish
+
     </button>
 
   </div>
@@ -338,13 +457,16 @@ body.exam-security-paused #examWatermark{
 </div>
 
 
-<!-- LOAD QUESTIONS FIRST -->
+<!-- LOAD QUESTION FILE -->
 
-<script src="questions.js?v=20261224"></script>
+<script src="questions.js?v=20261224-2"></script>
 
-<!-- LOAD EXAM SCRIPT -->
 
-<script src="script.js?v=20261224"></script>
+<!-- LOAD MAIN EXAM SCRIPT -->
+
+<script src="script.js?v=20261224-2"></script>
+
 
 </body>
+
 </html>
