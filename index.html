@@ -1,78 +1,350 @@
 <!DOCTYPE html>
-<html lang="en"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Miraisen JFT Mock Test Sets</title>
+<html lang="ja">
+<head>
+
+<meta charset="UTF-8">
+
+<meta name="viewport"
+content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+
+<title>Miraisen JFT Mock Test - まがります</title>
+
+<link rel="stylesheet" href="style.css?v=20261224">
+
 <style>
-*{box-sizing:border-box}body{margin:0;font-family:Arial,Helvetica,sans-serif;background:#eef1f3;color:#111;min-height:100vh}.header{background:#101010;color:white;padding:24px 18px}.header-inner{max-width:650px;margin:auto;display:flex;justify-content:space-between;align-items:center;gap:15px}.header h1{margin:0;font-size:24px}.header p{margin:6px 0 0;color:#ccc;font-size:14px}.logout-btn{background:#ffdc95;color:#111;border:0;border-radius:8px;padding:10px 18px;font-weight:bold;cursor:pointer}.green-line{height:12px;background:#5b922b}.container{width:min(600px,94%);margin:28px auto 40px}.welcome,.set-card{background:white;border:1px solid #ddd;border-radius:14px;padding:20px;margin-bottom:16px}.set-card{box-shadow:0 4px 14px #00000012}.welcome-title{font-weight:bold;margin-bottom:5px}#userEmail{color:#555;font-size:14px}.set-number{display:inline-block;background:#101010;color:white;padding:6px 12px;border-radius:6px;font-size:13px;font-weight:bold;margin-bottom:12px}.google-set-number,.google-form-btn{background:#b3261e!important}.set-card h2{margin:0 0 6px;font-size:21px}.set-card p{color:#666;margin:0 0 16px;font-size:14px}.start-btn{width:100%;border:0;background:#5b922b;color:white;padding:15px;font-size:17px;font-weight:bold;border-radius:9px;cursor:pointer}.start-btn:disabled{background:#777;cursor:not-allowed}.start-btn:not(:disabled):hover{filter:brightness(.9)}.folder{border:2px solid #5b922b}.folder-head{display:flex;gap:12px;align-items:center;margin-bottom:14px}.folder-icon{font-size:32px}.folder-head p{margin:0}.new-set-item{border:1px solid #ddd;border-radius:10px;padding:14px;margin-top:12px}.new-set-item h3{margin:0 0 12px;font-size:18px}.secondary-btn{padding:12px 16px;border:1px solid #bbb;border-radius:8px;background:white;cursor:pointer;font-weight:bold}.password-form{padding-top:16px}.password-form input{width:100%;padding:12px;font-size:16px;border:1px solid #bbb;border-radius:8px;margin:8px 0 10px}.actions{display:flex;gap:8px}.error{color:#b3261e!important;margin:8px 0!important}#loadingScreen{position:fixed;inset:0;background:#eef1f3;z-index:9999;display:flex;align-items:center;justify-content:center;text-align:center}.loading-box{background:white;padding:25px;border-radius:12px;border:1px solid #ddd;width:min(400px,90%)}#errorBox{background:#fff0f0;color:#8d0000;border:1px solid #efbbbb;border-radius:10px;padding:15px;margin-bottom:20px}[hidden]{display:none!important}@media(max-width:600px){.header h1{font-size:20px}.logout-btn{padding:9px 12px}.container{margin-top:18px}.set-card{padding:17px}}
-</style></head><body>
-<div id="loadingScreen"><div class="loading-box"><h2>Miraisen JFT</h2><p>Login verification हुँदैछ...</p></div></div>
-<header class="header"><div class="header-inner"><div><h1>Miraisen JFT Mock Test</h1><p>Select your Mock Test Set</p></div><button class="logout-btn" id="logoutBtn">Logout</button></div></header><div class="green-line"></div>
-<main class="container"><div id="errorBox" hidden></div><div class="welcome"><div class="welcome-title">Welcome, Approved Student</div><div id="userEmail">Checking account...</div></div>
-<section class="set-card folder"><div class="folder-head"><span class="folder-icon">📁</span><div><h2>2027 New Mock Test Sets</h2><p>5 JFT Mock Tests · Coming Soon</p></div></div><button class="start-btn" id="open2027" aria-expanded="false">Open 2027 New Sets</button><div id="list2027" hidden></div></section>
-<section class="set-card folder"><div class="folder-head"><span class="folder-icon">📁</span><div><h2>New Mock Test Sets</h2><p>5 new JFT mock tests · Password required</p></div></div><button class="start-btn" id="openNewFolder" aria-expanded="false">🔒 Open New Sets</button><form id="newPasswordForm" class="password-form" hidden><label for="newPassword">Enter folder password</label><input id="newPassword" type="password" required autocomplete="off" placeholder="Enter Password"><div class="actions"><button class="start-btn" id="unlockNewSets" type="submit">Unlock</button><button class="secondary-btn" id="cancelNewPassword" type="button">Cancel</button></div><p id="newPasswordError" class="error" role="alert" hidden></p></form><div id="newSetList" hidden><button class="secondary-btn" id="lockNewFolder">Lock folder</button></div></section><div id="allSets"></div></main>
-<script src="https://www.gstatic.com/firebasejs/12.16.0/firebase-app-compat.js"></script><script src="https://www.gstatic.com/firebasejs/12.16.0/firebase-auth-compat.js"></script><script src="https://www.gstatic.com/firebasejs/12.16.0/firebase-firestore-compat.js"></script>
-<script>
-// 2027 SETS: paste each future URL between the empty quotation marks.
-const sets2027 = [
- {number:1,title:"2027 Set 1",link:""},
- {number:2,title:"2027 Set 2",link:""},
- {number:3,title:"2027 Set 3",link:""},
- {number:4,title:"2027 Set 4",link:""},
- {number:5,title:"2027 Set 5",link:""}
-];
-const base="https://pradipsapkota2011-oss.github.io/";
-const newSets=[
-{number:1,title:"とめます",link:base+"Miraisen--tomemasmocktest/"},
-{number:2,title:"くだもの",link:base+"Miraisen--JFT2026-kudamono/"},
-{number:3,title:"ほん",link:base+"Miraisen--hon/"},
-{number:4,title:"うみ",link:base+"Miraisen--JFT-umiset/"},
-{number:5,title:"まがります",link:base+"Miraisen--JFT-Mobile-magarimas-set-pradip/"}
-];
-const sets=[
-{number:1,title:"かわいい",link:base+"Miraisen--JFT-kawai/"},
-{number:3,title:"てつだいます",link:base+"Miraisen--JFT-tetsudau/"},
-{number:4,title:"かざります",link:base+"Miraisen--JFT-New-Mix-Set/"},
-...[
-[6,"トイレ","1FAIpQLSeCnxPT_BpDjbiTWjlTIrbwbkRwjzzdlExKkRP-B-TMC-NWJw"],
-[7,"そら","1FAIpQLSdN298iRrjA-ULG56vqDrsI3jskZvdM8uELRI1pjM2_J09Z_g"],
-[8,"くろい","1FAIpQLSfjei9_0TNp0Ap83lgHmgTkSlOZllZviBhN2uo6tCfTX62FHA"],
-[9,"くつした","1FAIpQLScwNGz52lGLKeOH0nGcKpcUZhVXP9Q8zQFNdhV2wBM-Z1TBjQ"],
-[10,"サラダ・にげます","1FAIpQLSezh2VKeSXQpbZ7HNK6_Rdd0lP1IJIVmP0DZUmRSdbD3fCHlw"],
-[11,"たな・せき","1FAIpQLSdQNYOiRdSsTxh3gBST12DMB8wwMwgqq4z5RbE84I6-Dozduw"],
-[12,"お母さん","1FAIpQLSeAmbCsPUvsWscukH35VmUkfVWtba_q7auaQourkIsrSy72-w"],
-[13,"公園","1FAIpQLSdbt5-P46kUFZpR831xUjnFTilAsk0kR-wtF6lkyb8BZ2MjhQ"],
-[14,"たな","1FAIpQLSeNafuIuYAIGgYY7hKZyIc_omjjutGsEb--ko2IMFVOkfxy6w"],
-[15,"げんかん","1FAIpQLSfi0yLUZj-i_9znaBhiB_Jj7P638BozrGcVUpHsNLGWfFkuhg"],
-[16,"さいふ","1FAIpQLSfb8mxPkgUd67zDkCmDV6S1GXyxcvzpUbzMYFmsJx1Wk8oFFg"],
-[17,"起きます","1FAIpQLSf6EhQOyGg6PeCbDYjAp9w5ZbhnY_0ehAb8-BANH3jIEpTB2g"],
-[18,"じむしつ","1FAIpQLSe-ToilytU4wQKIBAMjAp_CioqdkD8anWJ-DvatjKH_qSw9jQ"],
-[19,"自転車","1FAIpQLSeH4v1fur_8h3tDJY2vD_XrrQ-uny_UXE-xApR8UuZOfhypsA"],
-[20,"バス","1FAIpQLSfe2S4eNAE-q8zKEgegT7jeZnIZ-MYbDvXlc5-g19TVADW-0g"],
-[21,"サラダ","1FAIpQLSeY--nWiQBcVEtFclYBKfoHBt0-UbAH79YCZw_LHUPihpqSLg"],
-[22,"そば","1FAIpQLSeQxfFB4CkqZRPmdiQjev1PWuGU_Et4l6VUmugNzMFiJ5AbwQ"],
-[23,"コーヒー","1FAIpQLSciTns1RVMLA5ujJl_FiafwmZ_G4lGr3NcoQSlSYnfBcaevlQ"],
-[24,"父","1FAIpQLSf842znyHBrmQBaru8jok7lYbQP5aqKr6vjpghkWT9F_FiCaA"],
-[25,"パンダ","1FAIpQLSfbm8FlobPfCCfJ4ZWlOnrQ844NwHTYORDi_Tc__5DWTXE6Vg"],
-[26,"とめます","1FAIpQLSeHRVEyqiSGRKKHudnxKvGLNjZvIoDk3CXenaApZR-VYGFYMQ"],
-[27,"がくせい","1FAIpQLSdNq0mKvcdH-NogH_0-C3bQpgvvkqPshvBiALhBbiCBRvYlVw"],
-[29,"会話と表現","1FAIpQLSf70XdONSlTfuJZ7uHG2lYYH9USsh811mWFfPJz5D9AiLi5Tw"],
-[30,"おります","1FAIpQLSdrWrv-zYoISXe3oHu3mVHJq1WkIM-ziFRkfIM54FXvV7h7YA"],
-[31,"はれます","1FAIpQLSfHlMATqlAQSB2aSH1fKysL9hPLU0tJYvWR6FFzN7YN3_Ap1A"],
-[32,"New- れんしゅう","1FAIpQLSdn4Jm6ITPIgMAGfzILl2lK1w6kth6EAkzqWn4btVl7nJL2cA"]
-].map(([number,title,id])=>({number,title,type:"form",link:"https://docs.google.com/forms/d/e/"+id+"/viewform"}))];
-const $=id=>document.getElementById(id);
-let auth=null,db=null,approvedStudent=false,newFolderUnlocked=false,generation=0;
-const allowed=()=>approvedStudent&&auth?.currentUser;
-const HASH="b2823da52139ce25243171b7afdf2596ce32d5623fd0a70a295c7ffc66d65c39";
-function openSet(url){if(!allowed()){location.replace('login.html');return;}if(url)location.href=url;}
-function render(list,target,kind){list.forEach(s=>{const card=document.createElement('div');card.className=kind==='old'?'set-card':'new-set-item';const label=document.createElement('span');label.className='set-number'+(s.type==='form'?' google-set-number':'');label.textContent=(kind==='2027'?'2027 SET ':kind==='new'?'NEW SET ':'SET ')+s.number;const title=document.createElement(kind==='old'?'h2':'h3');title.textContent=s.title;const button=document.createElement('button');button.type='button';button.className='start-btn'+(s.type==='form'?' google-form-btn':'');button.disabled=!s.link;button.textContent=s.link?'Start '+(kind==='new'?'New ':'')+'Set '+s.number:'Coming Soon';button.onclick=()=>{if(kind==='new'&&!newFolderUnlocked)return;openSet(s.link);};card.append(label,title);if(kind==='old'){const p=document.createElement('p');p.textContent='JFT Mock Test Set '+s.number;card.append(p);}card.append(button);$(target).append(card);});}
-render(sets2027,'list2027','2027');render(newSets,'newSetList','new');render(sets,'allSets','old');
-$('open2027').onclick=()=>{if(!allowed())return;const list=$('list2027');list.hidden=!list.hidden;$('open2027').textContent=list.hidden?'Open 2027 New Sets':'Close 2027 New Sets';$('open2027').setAttribute('aria-expanded',String(!list.hidden));};
-function lockNewSets(){generation++;newFolderUnlocked=false;$('newPasswordForm').reset();$('newPasswordForm').hidden=true;$('newPasswordError').hidden=true;$('newSetList').hidden=true;$('openNewFolder').hidden=false;$('openNewFolder').setAttribute('aria-expanded','false');$('unlockNewSets').disabled=false;}
-$('openNewFolder').onclick=()=>{if(!allowed())return;$('newPasswordForm').hidden=false;$('openNewFolder').setAttribute('aria-expanded','true');$('newPassword').focus();};
-$('cancelNewPassword').onclick=lockNewSets;$('lockNewFolder').onclick=lockNewSets;
-$('newPasswordForm').onsubmit=async e=>{e.preventDefault();if(!allowed()||$('unlockNewSets').disabled)return;const g=++generation;$('unlockNewSets').disabled=true;$('newPasswordError').hidden=true;try{const digest=await crypto.subtle.digest('SHA-256',new TextEncoder().encode($('newPassword').value));const hex=Array.from(new Uint8Array(digest),b=>b.toString(16).padStart(2,'0')).join('');if(g!==generation||!allowed())return;if(hex!==HASH){$('newPasswordError').textContent='Incorrect password. Please try again.';$('newPasswordError').hidden=false;return;}newFolderUnlocked=true;$('newPasswordForm').reset();$('newPasswordForm').hidden=true;$('openNewFolder').hidden=true;$('newSetList').hidden=false;}catch(e){if(g===generation){$('newPasswordError').textContent='Unable to verify password. Please reopen the app.';$('newPasswordError').hidden=false;}}finally{if(g===generation)$('unlockNewSets').disabled=false;}};
-window.addEventListener('pagehide',lockNewSets);window.addEventListener('pageshow',e=>{if(e.persisted)lockNewSets();});
-function showError(message){$('loadingScreen').hidden=true;$('errorBox').hidden=false;$('errorBox').textContent='Error: '+message;}
-async function initFirebase(){try{const response=await fetch('./firebase-config.js',{cache:'no-store'});if(!response.ok)throw Error('firebase-config.js load भएन।');const text=await response.text();const match=text.match(/export\s+const\s+firebaseConfig\s*=\s*({[\s\S]*?})\s*;/);if(!match)throw Error('firebaseConfig not found');const config=Function('"use strict";return ('+match[1]+')')();if(!firebase.apps.length)firebase.initializeApp(config);auth=firebase.auth();db=firebase.firestore();await auth.setPersistence(firebase.auth.Auth.Persistence.LOCAL);auth.onAuthStateChanged(async user=>{approvedStudent=false;lockNewSets();$('list2027').hidden=true;$('open2027').textContent='Open 2027 New Sets';$('open2027').setAttribute('aria-expanded','false');if(!user){location.replace('login.html');return;}try{await user.getIdToken(true);const snap=await db.collection('users').doc(user.uid).get();if(auth.currentUser?.uid!==user.uid)return;if(!snap.exists||String(snap.data().accessStatus||'').toLowerCase()!=='approved'){await auth.signOut();location.replace('login.html');return;}approvedStudent=true;$('userEmail').textContent=user.email||'Approved User';$('loadingScreen').hidden=true;}catch(e){showError(e.message||e);}});}catch(e){showError(e.message||e);}}
-$('logoutBtn').onclick=async()=>{approvedStudent=false;lockNewSets();try{if(auth)await auth.signOut();}catch(e){}location.replace('login.html');};
-initFirebase();
-</script></body></html>
+#examWatermark,
+body.exam-security-active #examWatermark,
+body.exam-security-paused #examWatermark{
+  display:none !important;
+  visibility:hidden !important;
+  opacity:0 !important;
+  width:0 !important;
+  height:0 !important;
+  overflow:hidden !important;
+  pointer-events:none !important;
+}
+</style>
+
+</head>
+
+<body>
+
+<noscript>
+  <div style="padding:20px;font-family:Arial,sans-serif;">
+    JavaScript is required to use the Miraisen JFT Mock Test.
+  </div>
+</noscript>
+
+<div id="appShell">
+
+  <!-- TOP HEADER -->
+
+  <div class="top">
+
+    <div id="questionInfo">
+      <b>Question: 1</b><br>
+      <b>Section: Script and Vocabulary</b>
+    </div>
+
+    <div class="timer">
+      ◴ Section Time Remaining<br>
+      <b id="time">60:00</b>
+    </div>
+
+    <button class="finish" type="button">
+      Finish Section
+    </button>
+
+  </div>
+
+
+  <!-- GREEN HEADER -->
+
+  <div class="green">
+
+    <span>
+      Test: Japan Foundation Test for Basic Japanese
+    </span>
+
+    <span>
+      Candidate: Miraisen Language Center
+      &nbsp; | &nbsp;
+      <span id="sessionUserEmail"></span>
+
+      <button
+        id="testLogoutBtn"
+        type="button"
+        style="background:#fff;color:#355f16;border:0;border-radius:4px;padding:3px 7px;font-weight:bold;cursor:pointer;">
+        Logout
+      </button>
+
+    </span>
+
+  </div>
+
+
+  <!-- MAIN EXAM -->
+
+  <div class="main">
+
+    <!-- SECTIONS -->
+
+    <div class="sections">
+
+      <div id="sec1" class="sec activeSec">
+        Script &amp;<br>Vocabulary
+      </div>
+
+      <div id="sec2" class="sec">
+        Conversation<br>&amp; Expression
+      </div>
+
+      <div id="sec3" class="sec">
+        Listening
+      </div>
+
+      <div id="sec4" class="sec">
+        Reading
+      </div>
+
+    </div>
+
+
+    <!-- QUESTION NUMBER PALETTE -->
+
+    <div class="palette" id="palette"></div>
+
+
+    <!-- QUESTION CONTENT -->
+
+    <div class="content">
+
+      <div class="question-panel">
+
+        <div class="inst" id="questionText"></div>
+
+
+        <!-- LANGUAGE BUTTON -->
+
+        <div class="lang">
+
+          <button
+            type="button"
+            onclick="openLanguage1()">
+            🖼 Your Language 1 ↗
+          </button>
+
+        </div>
+
+
+        <!-- QUESTION IMAGE -->
+
+        <div class="image" id="questionImageBox">
+
+          <img
+            id="questionImage"
+            src=""
+            alt=""
+            decoding="async">
+
+        </div>
+
+
+        <!-- LISTENING AUDIO -->
+
+        <div id="audioBox">
+
+          <audio
+            id="audioPlayer"
+            controls
+            preload="auto">
+
+            <source
+              id="audioSource"
+              src=""
+              type="audio/mpeg">
+
+            Your browser does not support audio.
+
+          </audio>
+
+        </div>
+
+
+        <!-- SPEAKER IMAGE -->
+
+        <div id="speakerBox">
+
+          <img
+            id="speakerImg"
+            src=""
+            alt=""
+            decoding="async">
+
+        </div>
+
+
+        <!-- ANSWER OPTIONS -->
+
+        <div id="optionContainer"></div>
+
+      </div>
+
+    </div>
+
+  </div>
+
+
+  <!-- FOOTER NAVIGATION -->
+
+  <div class="footer">
+
+    <div class="icons">⚙ ▦</div>
+
+    <div>
+
+      <button id="flagBtn" type="button">
+        ⚑
+      </button>
+
+      <button id="backBtn" type="button">
+        ‹ Back
+      </button>
+
+      <button id="nextBtn" type="button">
+        Next ›
+      </button>
+
+    </div>
+
+  </div>
+
+</div>
+
+
+<!-- YOUR LANGUAGE MODAL -->
+
+<div id="langModal1" class="modal">
+
+  <div class="modal-head">
+
+    <span>Your Language 1</span>
+
+    <span
+      class="close"
+      onclick="closeLanguage1()">
+      ×
+    </span>
+
+  </div>
+
+  <table>
+
+    <tr>
+      <td><b>English</b></td>
+      <td>
+        Look at the illustration and choose the correct word.
+      </td>
+    </tr>
+
+    <tr>
+      <td><b>Nepali</b></td>
+      <td>
+        चित्र हेरेर सही शब्द छान्नुहोस्।
+      </td>
+    </tr>
+
+  </table>
+
+</div>
+
+
+<!-- SUBMIT CONFIRMATION -->
+
+<div id="submitConfirmBox" class="modal">
+
+  <div class="modal-head">
+
+    <span>Submit Test</span>
+
+    <span
+      class="close"
+      onclick="closeSubmitConfirm()">
+      ×
+    </span>
+
+  </div>
+
+  <div class="result-content">
+
+    <h2>Do you want to submit the test?</h2>
+
+    <button
+      type="button"
+      onclick="submitTest()"
+      class="confirmYes">
+      Yes
+    </button>
+
+    <button
+      type="button"
+      onclick="closeSubmitConfirm()"
+      class="confirmNo">
+      No
+    </button>
+
+  </div>
+
+</div>
+
+
+<!-- RESULT PAGE -->
+
+<div id="resultPage" style="display:none">
+
+  <div class="resultHeader">
+    Test Result
+  </div>
+
+  <div class="resultBody">
+
+    <h1>Result</h1>
+
+    <p id="scoreText"></p>
+
+    <p id="correctText"></p>
+
+    <p id="wrongText"></p>
+
+    <p id="unansweredText"></p>
+
+    <p id="percentText"></p>
+
+    <div
+      id="sectionPercentText"
+      style="display:block;width:100%;margin-top:18px;">
+    </div>
+
+    <button
+      id="resultFinishBtn"
+      class="resultFinishBtn"
+      type="button"
+      onclick="if(typeof showTestFeedbackPage==='function'){showTestFeedbackPage();}else{location.reload();}">
+      Finish
+    </button>
+
+  </div>
+
+</div>
+
+
+<!-- LOAD QUESTIONS FIRST -->
+
+<script src="questions.js?v=20261224"></script>
+
+<!-- LOAD EXAM SCRIPT -->
+
+<script src="script.js?v=20261224"></script>
+
+</body>
+</html>
