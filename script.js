@@ -1644,8 +1644,19 @@ function showTestFeedbackPage(){
 }
 
 function exitTest(){
+  if (!submitted || !secureSubmitResult) return;
+
   stopExamProtection();
-  location.reload();
+
+  if (window.Android && typeof window.Android.unlockExam === "function") {
+    window.Android.unlockExam();
+  }
+
+  if (window.history.length > 1) {
+    window.history.back();
+  } else {
+    window.location.replace("login.html");
+  }
 }
 
 async function startSecureTestApplication(){
@@ -1672,6 +1683,11 @@ async function startSecureTestApplication(){
     loadQuestion();
     updateTimer();
     timerIntervalId = setInterval(updateTimer, 1000);
+
+    // Lock Android Back only after the approved secure attempt starts.
+    if (window.Android && typeof window.Android.lockExam === "function") {
+      window.Android.lockExam();
+    }
   }catch(error){
     console.error("Secure test startup failed:", error);
     const code = String(error?.code || "");
