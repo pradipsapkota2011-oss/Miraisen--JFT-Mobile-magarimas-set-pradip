@@ -472,6 +472,7 @@ body{
 <script src="https://www.gstatic.com/firebasejs/12.16.0/firebase-firestore-compat.js"></script>
 
 
+<script src="./device-lock.js?v=20270102-device1"></script>
 <script>
 
 let auth = null;
@@ -1186,6 +1187,7 @@ function checkLogin(){
       }
 
 
+      await window.MiraisenDevice.verify(db,user);
       approvedStudent = true;
 
 
@@ -1199,7 +1201,9 @@ function checkLogin(){
 
 
     }catch(error){
-
+      approvedStudent = false;
+      lockNewSets();
+      if(String(error?.code||'').startsWith('device/')){try{await auth.signOut();}catch(_){} alert(error.message);location.replace('login.html');return;}
       showError(error.message || error);
 
     }
@@ -1211,7 +1215,7 @@ function checkLogin(){
 
 /* OPEN TEST SET */
 
-function openSet(url){
+async function openSet(url){
 
   if(
     !approvedStudent ||
@@ -1225,6 +1229,8 @@ function openSet(url){
 
   }
 
+  try{await window.MiraisenDevice.verify(db,auth.currentUser);}
+  catch(e){approvedStudent=false;lockNewSets();alert(e.message||e);try{await auth.signOut();}catch(_){}location.replace('login.html');return;}
   location.href = url;
 
 }
