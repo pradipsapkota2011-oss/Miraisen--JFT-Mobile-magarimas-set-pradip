@@ -9,8 +9,7 @@ import {
   doc,
   getDoc,
   setDoc,
-  addDoc,
-  updateDoc,
+  writeBatch,
   collection,
   serverTimestamp
 } from "https://www.gstatic.com/firebasejs/12.16.0/firebase-firestore.js";
@@ -20,6 +19,7 @@ import {
   ADMIN_EMAIL
 } from "./firebase-config.js";
 import { TESTS } from "./answer-key-client.js";
+import { verifyRegisteredDevice } from "./device-lock-module.js?v=20270102-device1";
 
 function configLooksReady(){
   return firebaseConfig &&
@@ -99,6 +99,7 @@ async function requireApprovedUser(){
     throw error;
   }
 
+  await verifyRegisteredDevice(db,user);
   return user;
 }
 
@@ -113,7 +114,11 @@ async function startAttempt(testId){
   const username = String(profile?.username || user.displayName || (email ? email.split("@")[0] : "Student"));
   const clientStartedAtMs = Date.now();
 
-  const ref = await addDoc(collection(db, "testAttempts"), {
+  const deviceId=await verifyRegisteredDevice(db,user);
+  const ref=doc(collection(db,"testAttempts"));
+  const batch=writeBatch(db);
+  batch.set(doc(db,"testAttemptDeviceProof",ref.id),{uid:user.uid,deviceId,verifiedAt:serverTimestamp()});
+  batch.set(ref, {
     uid: user.uid,
     username,
     email,
@@ -127,6 +132,7 @@ async function startAttempt(testId){
     gradingMode: "client-firestore"
   });
 
+  await batch.commit();
   return { attemptId: ref.id, testId, questionCount: test.questionCount, totalItems: test.itemCount };
 }
 
@@ -207,7 +213,10 @@ async function submitAttempt(payload){
   const result = score >= 200 ? "PASS" : "FAIL";
   const durationSeconds = Math.max(0, Math.round((Date.now() - Number(attempt.clientStartedAtMs || Date.now())) / 1000));
 
-  await updateDoc(attemptRef, {
+  const deviceId=await verifyRegisteredDevice(db,user);
+  const batch=writeBatch(db);
+  batch.set(doc(db,"testAttemptDeviceProof",attemptId),{uid:user.uid,deviceId,verifiedAt:serverTimestamp()});
+  batch.update(attemptRef, {
     status: "submitted",
     submittedAt: serverTimestamp(),
     // Firestore does not allow an array to directly contain another array.
@@ -225,6 +234,7 @@ async function submitAttempt(payload){
     gradingMode: "client-firestore"
   });
 
+  await batch.commit();
   return { score, percentage, result, correct, wrong, unanswered, totalItems, durationSeconds, correctAnswers, itemResults };
 }
 
