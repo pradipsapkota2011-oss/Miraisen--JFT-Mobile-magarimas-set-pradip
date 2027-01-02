@@ -1,14 +1,23 @@
 <!doctype html>
-<html lang="en">
+<html lang="en" data-student-app="blocked">
 <head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Miraisen JFT Mock Test Login</title>
 <style>
 *{box-sizing:border-box}body{margin:0;font-family:Arial,Helvetica,sans-serif;background:#eef1f3;color:#111;min-height:100vh;display:grid;place-items:center;padding:20px}.card{width:min(520px,100%);background:#fff;border:1px solid #d7d7d7;border-radius:18px;box-shadow:0 12px 38px rgba(0,0,0,.14);overflow:hidden}.head{background:#101010;color:#fff;padding:28px}.head h1{margin:0 0 6px;font-size:29px}.head p{margin:0;color:#ddd;font-size:15px}.body{padding:28px}.tabs{display:flex;gap:10px;margin-bottom:18px}.tabs button{flex:1;padding:12px;border:1px solid #ccc;background:#f6f6f6;border-radius:8px;cursor:pointer;font-weight:800;font-size:15px}.tabs button.active{background:#5b922b;color:#fff;border-color:#5b922b}.note{font-size:14px;color:#444;line-height:1.5;margin:0 0 14px}label{display:block;font-size:14px;font-weight:800;margin:13px 0 6px}input{width:100%;padding:13px;border:1px solid #aaa;border-radius:8px;font-size:16px}.primary,.google{width:100%;padding:13px;border-radius:8px;font-weight:800;cursor:pointer;font-size:16px;margin-top:18px}.primary{border:0;background:#5b922b;color:#fff}.primary:disabled,.google:disabled{opacity:.55;cursor:not-allowed}.google{background:#fff;border:2px solid #222;color:#111}.links{display:flex;justify-content:space-between;gap:10px;margin-top:14px;flex-wrap:wrap}.links button,.links a{border:0;background:none;padding:0;color:#1259a7;text-decoration:underline;cursor:pointer;font-size:13px}#message,#firebaseStatus{display:none;margin:14px 0 0;padding:11px 12px;border-radius:8px;font-size:14px;line-height:1.5}.danger{display:block!important;background:#fff0f0;border:1px solid #efbbbb;color:#8d0000}.success{display:block!important;background:#effbea;border:1px solid #b9e2aa;color:#255d16}.info{display:block!important;background:#eef5ff;border:1px solid #bfd7ff;color:#173d68}#registerFields,#confirmPasswordField{display:none}.small{font-size:12px;color:#666;line-height:1.5;margin-top:14px}.admin-box{margin-top:18px;padding-top:15px;border-top:1px solid #ddd}.admin-box p{margin:0 0 9px;font-size:13px;color:#666}.admin-box .google{margin-top:0}.statusDot{display:inline-block;width:9px;height:9px;border-radius:50%;background:#999;margin-right:6px}
+
+#studentAppOnly{display:none;padding:16px;margin:0 0 16px;border:1px solid #efbbbb;border-radius:10px;background:#fff0f0;color:#8d0000;line-height:1.55}
+html[data-student-app="blocked"] #studentAppOnly{display:block}
+html[data-student-app="blocked"] .tabs,
+html[data-student-app="blocked"] #modeNote,
+html[data-student-app="blocked"] #authForm,
+html[data-student-app="blocked"] #forgotBtn,
+html[data-student-app="blocked"] .small{display:none!important}
 </style>
 </head>
 <body>
 <div class="card"><div class="head"><h1>JFT Mock Test</h1><p>Miraisen secure access</p></div><div class="body">
+  <div id="studentAppOnly" role="status"><b>Student Login — Miraisen App Only</b><p style="margin:8px 0 0">विद्यार्थीले नयाँ Miraisen Android App बाट मात्र Login वा Request Access गर्न सक्नुहुन्छ। Chrome वा Computer बाट Student Login बन्द छ।</p></div>
   <div class="tabs"><button id="loginTab" class="active" type="button">Login</button><button id="registerTab" type="button">Request Access</button></div>
   <div id="modeNote" class="note">Approved student ले Email र Password प्रयोग गरेर Login गर्नुहोस्।</div>
   <div id="message"></div>
@@ -31,12 +40,20 @@
 <script src="https://www.gstatic.com/firebasejs/12.16.0/firebase-app-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/12.16.0/firebase-auth-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/12.16.0/firebase-firestore-compat.js"></script>
+<script src="./device-lock.js?v=20270102-device1"></script>
 <script>
 (function(){
   const $=id=>document.getElementById(id); let mode='login';
   let auth=null, db=null, cfg=null;
   let ADMIN_EMAIL='miraisen2657@gmail.com', ADMIN_PAGE='admin.html', TEST_PAGE='index.html';
   let firebaseInitPromise=null;
+  // Student form remains hidden until the native App bridge is available.
+  try{
+    window.MiraisenDevice.requireId();
+    document.documentElement.setAttribute('data-student-app','allowed');
+  }catch(_){
+    document.documentElement.setAttribute('data-student-app','blocked');
+  }
 
   function msg(text,kind='info'){const b=$('message');b.textContent=text;b.className=kind;b.style.display='block';}
   function setStatus(text,kind='info'){const b=$('firebaseStatus');b.className=kind;b.style.display='block';$('firebaseStatusText').textContent=text;}
@@ -135,6 +152,8 @@
     e.preventDefault(); const btn=$('submitBtn');btn.disabled=true;
     try{
       await initFirebase(); const email=$('email').value.trim().toLowerCase(),password=$('password').value,username=$('username').value.trim(),confirm=$('confirmPassword').value;
+      // Admin password login stays available in Chrome; students need native App.
+      window.MiraisenDevice.requireId();
       if(mode==='register'){
         if(username.length<2)throw new Error('Full Name कम्तीमा 2 characters राख्नुहोस्।');
         if(password.length<8)throw new Error('Password कम्तीमा 8 characters राख्नुहोस्।');
@@ -167,7 +186,7 @@
         if(String(cred.user.email||'').toLowerCase()===ADMIN_EMAIL.toLowerCase()){location.href=ADMIN_PAGE;return;}
         let profile=await ensurePendingUser(cred.user);
         const st=String(profile.accessStatus||'pending').toLowerCase();
-        if(st==='approved'){ location.href=TEST_PAGE; return; }
+        if(st==='approved'){ await window.MiraisenDevice.registerOrVerify(db,cred.user); location.href=TEST_PAGE; return; }
         await auth.signOut();
         msg(st==='rejected'?'Access REJECT गरिएको छ।':st==='revoked'?'Access REVOKE गरिएको छ।':'Login सही छ। तपाईंको PENDING request Firestore मा save भएको छ। Admin Dashboard मा Refresh Requests थिचेर APPROVE गर्नुहोस्।','info');
       }
